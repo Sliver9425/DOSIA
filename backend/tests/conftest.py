@@ -1,4 +1,59 @@
 import os
+import time
+import uuid
+from collections.abc import AsyncIterator, Callable
 
-# Debe ejecutarse antes de importar la app: los tests no necesitan BD real
+import jwt
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+# Deben fijarse antes de importar la app: los tests no usan BD ni Supabase reales
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://user:pass@localhost:5432/test")
+os.environ["SUPABASE_URL"] = "https://test.supabase.co"
+os.environ["SUPABASE_JWT_SECRET"] = "test-secret-test-secret-test-secret-1234"
+os.environ["SUPABASE_JWT_AUDIENCE"] = "authenticated"
+os.environ["CORS_ORIGINS"] = '["http://localhost:5173","http://localhost:8081"]'
+
+TEST_SECRET = os.environ["SUPABASE_JWT_SECRET"]
+
+
+@pytest.fixture
+def fastapi_app() -> FastAPI:
+    from app.main import create_app
+
+    return create_app()
+
+
+@pytest.fixture
+async def client(fastapi_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=fastapi_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as http_client:
+        yield http_client
+
+
+@pytest.fixture
+def make_token() -> Callable[..., str]:
+    def _make(
+        *,
+        role: str = "patient",
+        with_role: bool = True,
+        aud: str = "authenticated",
+        exp_delta: int = 3600,
+        secret: str = TEST_SECRET,
+        alg: str = "HS256",
+    ) -> str:
+        now = int(time.time())
+        claims = {
+            "sub": str(uuid.uuid4()),
+            "email": "paciente@test.com",
+            "aud": aud,
+            "iss": "https://test.supabase.co/auth/v1",
+            "iat": now,
+            "exp": now + exp_delta,
+            "role": "authenticated",
+            "app_metadata": {"role": role} if with_role else {},
+        }
+        return jwt.encode(claims, secret, algorithm=alg)
+
+    return _make
