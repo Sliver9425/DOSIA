@@ -1,0 +1,8 @@
+ENVIRONMENT=development
+# Supabase > Project Settings > Database > Connection string (Session pooler o Direct, puerto 5432)
+# Si la contraseña tiene caracteres especiales, codifícala en URL (@ -> %40)
+DATABASE_URL=postgresql+asyncpg://postgres.qlzdsisuiurgbgmorzww:WJm3tbbF7aYrkMd6@aws-0-us-west-2.pooler.supabase.com:5432/postgres
+SUPABASE_URL=https://qlzdsisuiurgbgmorzww.supabase.co
+SUPABASE_JWT_SECRET=
+SUPABASE_JWT_AUDIENCE=authenticated
+CORS_ORIGINS=["http://localhost:5173","http://localhost:8081"]
