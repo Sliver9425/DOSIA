@@ -1,0 +1,193 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
+from typing import Self
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+from app.contexts.prescription.domain.exceptions import (
+    BusinessRuleViolationError,
+    InvalidValueError,
+    ScheduleConflictError,
+    ScheduleNotFoundError,
+)
+from app.contexts.prescription.domain.value_objects import (
+    EVERY_DAY,
+    ClientEventId,
+    Dosage,
+    DoseLogId,
+    DoseSource,
+    DoseStatus,
+    MedicationName,
+    PatientId,
+    PrescriptionId,
+    ScheduleId,
+    Weekday,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Schedule:
+    """Hora local de toma y días de la semana. Entidad interna del agregado Prescription."""
+
+    id: ScheduleId
+    dose_time: time
+    days: frozenset[Weekday]
+
+    def __post_init__(self) -> None:
+        if self.dose_time.tzinfo is not None:
+            raise InvalidValueError("dose_time must be a local time without timezone")
+        object.__setattr__(self, "dose_time", self.dose_time.replace(second=0, microsecond=0))
+        try:
+            days = frozenset(Weekday(day) for day in self.days)
+        except ValueError as exc:
+            raise InvalidValueError("Invalid weekday") from exc
+        if not days:
+            raise InvalidValueError("A schedule needs at least one weekday")
+        object.__setattr__(self, "days", days)
+
+    @classmethod
+    def new(cls, dose_time: time, days: Iterable[Weekday] = EVERY_DAY) -> Self:
+        return cls(id=ScheduleId(uuid4()), dose_time=dose_time, days=frozenset(days))
+
+    def overlaps(self, other: "Schedule") -> bool:
+        return self.dose_time == other.dose_time and bool(self.days & other.days)
+
+
+class Prescription:
+    """Raíz del agregado. Toda modificación de horarios pasa por aquí."""
+
+    def __init__(
+        self,
+        *,
+        id: PrescriptionId,
+        patient_id: PatientId,
+        medication: MedicationName,
+        dosage: Dosage,
+        timezone: ZoneInfo,
+        start_date: date,
+        schedules: Iterable[Schedule],
+        end_date: date | None = None,
+        active: bool = True,
+    ) -> None:
+        if end_date is not None and end_date < start_date:
+            raise InvalidValueError("end_date cannot be before start_date")
+        initial = list(schedules)
+        if not initial:
+            raise BusinessRuleViolationError("A prescription needs at least one schedule")
+        for index, schedule in enumerate(initial):
+            for other in initial[index + 1 :]:
+                if schedule.overlaps(other):
+                    raise ScheduleConflictError("Schedules overlap in time and weekdays")
+
+        self.id = id
+        self.patient_id = patient_id
+        self.medication = medication
+        self.dosage = dosage
+        self.timezone = timezone
+        self.start_date = start_date
+        self.end_date = end_date
+        self.active = active
+        self._schedules = initial
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        patient_id: PatientId,
+        medication: MedicationName,
+        dosage: Dosage,
+        timezone: ZoneInfo,
+        start_date: date,
+        schedules: Iterable[Schedule],
+        end_date: date | None = None,
+    ) -> Self:
+        return cls(
+            id=PrescriptionId(uuid4()),
+            patient_id=patient_id,
+            medication=medication,
+            dosage=dosage,
+            timezone=timezone,
+            start_date=start_date,
+            end_date=end_date,
+            schedules=schedules,
+        )
+
+    @property
+    def schedules(self) -> tuple[Schedule, ...]:
+        return tuple(sorted(self._schedules, key=lambda schedule: schedule.dose_time))
+
+    def add_schedule(self, schedule: Schedule) -> None:
+        for existing in self._schedules:
+            if existing.id == schedule.id or existing.overlaps(schedule):
+                raise ScheduleConflictError("Schedule overlaps an existing one")
+        self._schedules.append(schedule)
+
+    def remove_schedule(self, schedule_id: ScheduleId) -> None:
+        remaining = [s for s in self._schedules if s.id != schedule_id]
+        if len(remaining) == len(self._schedules):
+            raise ScheduleNotFoundError(f"Schedule {schedule_id} not found")
+        if not remaining:
+            raise BusinessRuleViolationError("A prescription needs at least one schedule")
+        self._schedules = remaining
+
+    def deactivate(self) -> None:
+        self.active = False
+
+    def is_active_on(self, day: date) -> bool:
+        if not self.active or day < self.start_date:
+            return False
+        return self.end_date is None or day <= self.end_date
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Prescription) and other.id == self.id
+
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+
+def _to_utc(value: datetime, field_name: str) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise InvalidValueError(f"{field_name} must be timezone-aware")
+    return value.astimezone(UTC)
+
+
+@dataclass(frozen=True, slots=True)
+class DoseLog:
+    """Registro inmutable de una toma. Agregado propio, referencia la receta por ID."""
+
+    id: DoseLogId
+    prescription_id: PrescriptionId
+    schedule_id: ScheduleId
+    client_event_id: ClientEventId
+    status: DoseStatus
+    scheduled_for: datetime
+    recorded_at: datetime
+    source: DoseSource
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "scheduled_for", _to_utc(self.scheduled_for, "scheduled_for"))
+        object.__setattr__(self, "recorded_at", _to_utc(self.recorded_at, "recorded_at"))
+
+    @classmethod
+    def register(
+        cls,
+        *,
+        prescription_id: PrescriptionId,
+        schedule_id: ScheduleId,
+        client_event_id: ClientEventId,
+        status: DoseStatus,
+        scheduled_for: datetime,
+        recorded_at: datetime,
+        source: DoseSource = DoseSource.APP,
+    ) -> Self:
+        return cls(
+            id=DoseLogId(uuid4()),
+            prescription_id=prescription_id,
+            schedule_id=schedule_id,
+            client_event_id=client_event_id,
+            status=status,
+            scheduled_for=scheduled_for,
+            recorded_at=recorded_at,
+            source=source,
+        )
