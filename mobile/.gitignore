@@ -1,0 +1,5 @@
+# Carpetas nativas generadas por expo prebuild
+/ios
+/android
+expo-env.d.ts
+.metro-health-check*
