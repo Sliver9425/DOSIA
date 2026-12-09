@@ -8,7 +8,8 @@ export default function Index() {
   const { status } = useAuth();
 
   if (status === 'signedOut') return <Redirect href="/login" />;
-  // Temporal: con sesión iniciada aún no hay pantalla de destino.
+  // Hasta que exista la navegación con pestañas (DOS-47), la sesión iniciada entra a Preguntar.
+  if (status === 'signedIn') return <Redirect href="/ask" />;
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
       <ActivityIndicator size="large" color={palette.primary} accessibilityLabel="Cargando" />
