@@ -42,10 +42,11 @@ def make_token() -> Callable[..., str]:
         exp_delta: int = 3600,
         secret: str = TEST_SECRET,
         alg: str = "HS256",
+        sub: str | None = None,
     ) -> str:
         now = int(time.time())
         claims = {
-            "sub": str(uuid.uuid4()),
+            "sub": sub or str(uuid.uuid4()),
             "email": "paciente@test.com",
             "aud": aud,
             "iss": "https://test.supabase.co/auth/v1",

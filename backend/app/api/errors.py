@@ -1,0 +1,45 @@
+import re
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.contexts.prescription.domain import exceptions as prescription_errors
+from app.core.errors import DomainError
+from app.core.schemas import ErrorBody, ErrorResponse
+
+STATUS_BY_ERROR: dict[type[DomainError], int] = {
+    prescription_errors.InvalidValueError: 422,
+    prescription_errors.InvalidOccurrenceError: 422,
+    prescription_errors.FutureTimestampError: 422,
+    prescription_errors.PrescriptionNotFoundError: 404,
+    prescription_errors.ScheduleNotFoundError: 404,
+    prescription_errors.ScheduleConflictError: 409,
+    prescription_errors.BusinessRuleViolationError: 409,
+    prescription_errors.IdempotencyConflictError: 409,
+    prescription_errors.DoseAlreadyRegisteredError: 409,
+    prescription_errors.DuplicateClientEventError: 409,
+}
+
+
+def error_code(exc: DomainError) -> str:
+    """ScheduleConflictError -> 'schedule_conflict'. Estable para que mobile la use."""
+    name = type(exc).__name__.removesuffix("Error")
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def status_for(exc: DomainError) -> int:
+    for cls in type(exc).__mro__:
+        if cls in STATUS_BY_ERROR:
+            return STATUS_BY_ERROR[cls]
+    return 400
+
+
+async def handle_domain_error(_: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, DomainError):
+        raise exc
+    body = ErrorResponse(error=ErrorBody(code=error_code(exc), message=str(exc)))
+    return JSONResponse(status_code=status_for(exc), content=body.model_dump())
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(DomainError, handle_domain_error)
