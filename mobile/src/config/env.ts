@@ -18,4 +18,8 @@ export const env = {
   get supabaseAnonKey(): string {
     return required('EXPO_PUBLIC_SUPABASE_ANON_KEY', process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
   },
+  /** true mientras el endpoint del asistente (DOS-28) no exista en el backend. */
+  get assistantMock(): boolean {
+    return process.env.EXPO_PUBLIC_ASSISTANT_MOCK === 'true';
+  },
 };
