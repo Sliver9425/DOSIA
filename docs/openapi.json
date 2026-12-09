@@ -1,6 +1,119 @@
 {
   "components": {
     "schemas": {
+      "DoseLogResponse": {
+        "properties": {
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "prescription_id": {
+            "format": "uuid",
+            "title": "Prescription Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DoseSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DoseStatus"
+          }
+        },
+        "required": [
+          "id",
+          "prescription_id",
+          "schedule_id",
+          "client_event_id",
+          "status",
+          "scheduled_for",
+          "recorded_at",
+          "source"
+        ],
+        "title": "DoseLogResponse",
+        "type": "object"
+      },
+      "DoseSource": {
+        "enum": [
+          "app",
+          "dispenser"
+        ],
+        "title": "DoseSource",
+        "type": "string"
+      },
+      "DoseStatus": {
+        "enum": [
+          "taken",
+          "skipped",
+          "missed"
+        ],
+        "title": "DoseStatus",
+        "type": "string"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Errores de negocio. Los errores de formato y de autenticación usan `detail` (FastAPI).",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "email": {
@@ -31,6 +144,48 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "RegisterDoseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "taken",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_event_id",
+          "schedule_id",
+          "status",
+          "scheduled_for",
+          "recorded_at"
+        ],
+        "title": "RegisterDoseRequest",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "patient",
@@ -38,6 +193,46 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -83,6 +278,95 @@
         "summary": "Usuario autenticado",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{prescription_id}/dose-logs": {
+      "post": {
+        "description": "Reintentar con el mismo `client_event_id` y los mismos datos devuelve 200 con el registro original. Pensado para la sincronización offline.",
+        "operationId": "register_dose_api_v1_prescriptions__prescription_id__dose_logs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prescription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prescription Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDoseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseLogResponse"
+                }
+              }
+            },
+            "description": "Reintento idempotente"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseLogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "prescription_not_found, schedule_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "idempotency_conflict, dose_already_registered"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar una toma (idempotente)",
+        "tags": [
+          "prescriptions"
         ]
       }
     },

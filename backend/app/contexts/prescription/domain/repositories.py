@@ -1,7 +1,13 @@
+from datetime import datetime
 from typing import Protocol
 
-from app.contexts.prescription.domain.entities import Prescription
-from app.contexts.prescription.domain.value_objects import PatientId, PrescriptionId
+from app.contexts.prescription.domain.entities import DoseLog, Prescription
+from app.contexts.prescription.domain.value_objects import (
+    ClientEventId,
+    PatientId,
+    PrescriptionId,
+    ScheduleId,
+)
 
 
 class PrescriptionRepository(Protocol):
@@ -12,3 +18,14 @@ class PrescriptionRepository(Protocol):
     async def list_active_for_patient(self, patient_id: PatientId) -> list[Prescription]: ...
 
     async def save(self, prescription: Prescription) -> None: ...
+
+
+class DoseLogRepository(Protocol):
+    async def add(self, dose_log: DoseLog) -> None:
+        """Lanza DuplicateClientEventError o DoseAlreadyRegisteredError ante unicidad."""
+
+    async def get_by_client_event_id(self, client_event_id: ClientEventId) -> DoseLog | None: ...
+
+    async def get_by_slot(
+        self, prescription_id: PrescriptionId, schedule_id: ScheduleId, scheduled_for: datetime
+    ) -> DoseLog | None: ...

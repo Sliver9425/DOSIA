@@ -134,10 +134,18 @@ class Prescription:
     def deactivate(self) -> None:
         self.active = False
 
+    def get_schedule(self, schedule_id: ScheduleId) -> Schedule:
+        for schedule in self._schedules:
+            if schedule.id == schedule_id:
+                return schedule
+        raise ScheduleNotFoundError(f"Schedule {schedule_id} not found")
+
+    def covers(self, day: date) -> bool:
+        """Vigencia por fechas, sin mirar el flag `active` (útil para el historial)."""
+        return day >= self.start_date and (self.end_date is None or day <= self.end_date)
+
     def is_active_on(self, day: date) -> bool:
-        if not self.active or day < self.start_date:
-            return False
-        return self.end_date is None or day <= self.end_date
+        return self.active and self.covers(day)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Prescription) and other.id == self.id
@@ -191,3 +199,14 @@ class DoseLog:
             recorded_at=recorded_at,
             source=source,
         )
+    def same_event_as(self, other: "DoseLog") -> bool:
+        """Mismo contenido que otro registro (ignora el id interno)."""
+        return (
+            self.prescription_id == other.prescription_id
+            and self.schedule_id == other.schedule_id
+            and self.client_event_id == other.client_event_id
+            and self.status == other.status
+            and self.scheduled_for == other.scheduled_for
+            and self.recorded_at == other.recorded_at
+            and self.source == other.source
+        )    
