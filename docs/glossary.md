@@ -27,3 +27,4 @@
 | Asistente | `assistant` | Servicio de IA que responde dudas sobre medicación en lenguaje sencillo. | assistant |
 | Alerta de peligro | `is_danger_alert` | Marca que una respuesta describe una interacción potencialmente peligrosa. | assistant |
 | Proveedor usado | `provider_used` | Qué modelo respondió: `groq` u `ollama`. | assistant |
+| Franja de toma | `NextDoseSlot` | Conjunto de medicamentos que deben tomarse en el mismo instante. | prescription |

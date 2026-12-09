@@ -1,0 +1,49 @@
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from app.contexts.prescription.domain.entities import Prescription
+from app.contexts.prescription.domain.exceptions import InvalidValueError
+from app.contexts.prescription.domain.value_objects import PrescriptionId, ScheduleId, Weekday
+
+LOOKAHEAD_DAYS = 8  # cubre un ciclo semanal completo desde el día de referencia
+
+
+@dataclass(frozen=True, slots=True)
+class DoseOccurrence:
+    prescription_id: PrescriptionId
+    schedule_id: ScheduleId
+    scheduled_for: datetime  # siempre UTC
+
+
+def _local_to_utc(day: date, at: time, zone: ZoneInfo) -> datetime:
+    # Horas ambiguas (fin de DST) usan la primera ocurrencia; las inexistentes
+    # (inicio de DST) se desplazan según el offset previo. Ambos casos son aceptables.
+    return datetime.combine(day, at, tzinfo=zone).astimezone(UTC)
+
+
+def next_occurrence(prescription: Prescription, after: datetime) -> DoseOccurrence | None:
+    """Próxima toma de una receta en o después de `after` (comparación inclusiva)."""
+    if after.tzinfo is None or after.utcoffset() is None:
+        raise InvalidValueError("after must be timezone-aware")
+    if not prescription.active:
+        return None
+
+    after_utc = after.astimezone(UTC)
+    local_today = after_utc.astimezone(prescription.timezone).date()
+    first_day = max(local_today, prescription.start_date)
+
+    for offset in range(LOOKAHEAD_DAYS):
+        day = first_day + timedelta(days=offset)
+        if prescription.end_date is not None and day > prescription.end_date:
+            return None
+        upcoming = [
+            (when, schedule)
+            for schedule in prescription.schedules
+            if Weekday(day.weekday()) in schedule.days
+            and (when := _local_to_utc(day, schedule.dose_time, prescription.timezone)) >= after_utc
+        ]
+        if upcoming:
+            when, schedule = min(upcoming, key=lambda pair: pair[0])
+            return DoseOccurrence(prescription.id, schedule.id, when)
+    return None
