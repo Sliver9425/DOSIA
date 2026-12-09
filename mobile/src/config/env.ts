@@ -12,4 +12,10 @@ export const env = {
   get apiUrl(): string {
     return required('EXPO_PUBLIC_API_URL', process.env.EXPO_PUBLIC_API_URL).replace(/\/+$/, '');
   },
+  get supabaseUrl(): string {
+    return required('EXPO_PUBLIC_SUPABASE_URL', process.env.EXPO_PUBLIC_SUPABASE_URL);
+  },
+  get supabaseAnonKey(): string {
+    return required('EXPO_PUBLIC_SUPABASE_ANON_KEY', process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
+  },
 };
