@@ -24,7 +24,13 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-speech-recognition"
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Dosia usa el micrófono para que puedas preguntar con tu voz.",
+          "speechRecognitionPermission": "Dosia convierte tu voz en texto para enviar tu pregunta al asistente."
+        }
+      ]
     ],
     "scheme": "dosia"
   }

@@ -6,6 +6,12 @@ export const QUICK_QUESTIONS = [
   '¿Para qué sirve mi pastilla?',
 ] as const;
 
+export const voiceMessages = {
+  unavailable: 'La voz no está disponible en este teléfono. Escribe tu pregunta abajo.',
+  denied: 'Para preguntar con la voz, permite el uso del micrófono. Mientras tanto, escribe tu pregunta abajo.',
+  error: 'No te escuchamos bien. Toca el micrófono otra vez o escribe tu pregunta.',
+} as const;
+
 export const askMessages: Record<AskFailure, string> = {
   empty: 'Escribe o di tu pregunta.',
   too_long: 'Tu pregunta es muy larga. Hazla más corta.',

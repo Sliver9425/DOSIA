@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { LogOut, Mic, Send, TriangleAlert } from 'lucide-react-native';
+import { LogOut, Mic, MicOff, Send, Square, TriangleAlert, Volume2 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
@@ -14,8 +14,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAX_QUESTION_LENGTH } from '@/features/assistant/assistantService';
-import { askMessages, QUICK_QUESTIONS } from '@/features/assistant/messages';
+import { askMessages, QUICK_QUESTIONS, voiceMessages } from '@/features/assistant/messages';
 import { useAskAssistant } from '@/features/assistant/useAskAssistant';
+import { useSpeakAnswer } from '@/features/assistant/useSpeakAnswer';
+import { useSpeechInput } from '@/features/assistant/useSpeechInput';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { palette } from '@/ui/palette';
 
@@ -24,6 +26,14 @@ export default function AskScreen() {
   const { state, ask } = useAskAssistant();
   const [text, setText] = useState('');
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // El texto reconocido va al campo para que la persona lo revise antes de enviarlo.
+  const voice = useSpeechInput(setText);
+  const reader = useSpeakAnswer();
+  const listening = voice.status === 'listening';
+  const voiceProblem =
+    voice.status === 'unavailable' || voice.status === 'denied' || voice.status === 'error'
+      ? voiceMessages[voice.status]
+      : null;
 
   const sending = state.status === 'sending';
   const answer = state.status === 'answered' ? state.answer : null;
@@ -40,9 +50,32 @@ export default function AskScreen() {
 
   function send(question: string) {
     if (sending) return;
+    if (listening) voice.stop();
+    reader.stop();
     setText(question);
     ask(question);
   }
+
+  async function handleMic() {
+    if (listening) {
+      voice.stop();
+      return;
+    }
+    reader.stop();
+    await voice.start();
+  }
+
+  const listenButton = answer && (
+    <Pressable
+      style={styles.listenButton}
+      onPress={() => (reader.speaking ? reader.stop() : reader.speak(answer.answer_text))}
+      accessibilityRole="button"
+      accessibilityLabel={reader.speaking ? 'Detener lectura' : 'Escuchar respuesta'}
+    >
+      {reader.speaking ? <Square color={palette.primary} size={24} /> : <Volume2 color={palette.primary} size={24} />}
+      <Text style={styles.listenText}>{reader.speaking ? 'Detener' : 'Escuchar respuesta'}</Text>
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -68,20 +101,32 @@ export default function AskScreen() {
               <Text style={styles.alertTitle}>Interacción peligrosa</Text>
             </View>
             <Text style={styles.alertText}>{answer.answer_text}</Text>
+            {listenButton}
           </View>
         )}
 
         <Pressable
-          style={styles.micBlock}
-          onPress={() => inputRef.current?.focus()}
+          style={[styles.micBlock, listening && styles.micBlockActive]}
+          onPress={handleMic}
+          disabled={sending}
           accessibilityRole="button"
-          accessibilityLabel="Toca y pregunta sobre tus pastillas"
+          accessibilityLabel={listening ? 'Escuchando. Toca para detener' : 'Toca y pregunta sobre tus pastillas'}
+          accessibilityState={{ busy: listening, disabled: sending }}
         >
-          <View style={styles.micCircle}>
-            <Mic color={palette.onPrimary} size={48} />
+          <View style={[styles.micCircle, listening && styles.micCircleActive]}>
+            {listening ? <MicOff color={palette.onPrimary} size={48} /> : <Mic color={palette.onPrimary} size={48} />}
           </View>
-          <Text style={styles.micText}>Toca y pregunta sobre tus pastillas</Text>
+          {/* El estado se dice con texto, no solo con color. */}
+          <Text style={styles.micText} accessibilityLiveRegion="polite">
+            {listening ? 'Escuchando… toca para detener' : 'Toca y pregunta sobre tus pastillas'}
+          </Text>
         </Pressable>
+
+        {voiceProblem && (
+          <View style={styles.errorBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <Text style={styles.errorText}>{voiceProblem}</Text>
+          </View>
+        )}
 
         <Text style={styles.label} nativeID="question-label">
           O escribe tu pregunta
@@ -127,6 +172,7 @@ export default function AskScreen() {
           <View style={styles.card} accessibilityLiveRegion="polite">
             <Text style={styles.cardQuestion}>{state.status === 'answered' ? state.question : ''}</Text>
             <Text style={styles.cardAnswer}>{answer.answer_text}</Text>
+            {listenButton}
           </View>
         )}
 
@@ -182,7 +228,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  micBlockActive: { borderWidth: 3, borderColor: palette.primary },
+  micCircleActive: { backgroundColor: palette.alert },
   micText: { fontSize: 22, fontWeight: '600', color: palette.text, textAlign: 'center' },
+  listenButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 56,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 4,
+  },
+  listenText: { fontSize: 20, fontWeight: '700', color: palette.primary, textDecorationLine: 'underline' },
   label: { fontSize: 22, fontWeight: '600', color: palette.text },
   inputRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
   input: {
