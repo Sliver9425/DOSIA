@@ -18,6 +18,7 @@ from app.contexts.prescription.domain.value_objects import (
 )
 from app.contexts.prescription.interfaces.dependencies import get_register_dose_use_case
 from tests.prescription.in_memory import (
+    FakeUnitOfWork,
     FixedClock,
     InMemoryDoseLogRepository,
     InMemoryPrescriptionRepository,
@@ -69,6 +70,7 @@ def env(fastapi_app: FastAPI, make_token: TokenFactory) -> Env:
     use_case = RegisterDoseUseCase(
         InMemoryPrescriptionRepository([prescription]),
         InMemoryDoseLogRepository(),
+        FakeUnitOfWork(),
         FixedClock(datetime(2026, 12, 4, 13, 10, tzinfo=UTC)),
     )
     fastapi_app.dependency_overrides[get_register_dose_use_case] = lambda: use_case

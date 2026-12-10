@@ -23,6 +23,7 @@ from app.contexts.prescription.domain.value_objects import (
     ScheduleId,
 )
 from app.core.clock import Clock
+from app.core.unit_of_work import UnitOfWork
 
 CLOCK_SKEW_TOLERANCE = timedelta(minutes=5)
 
@@ -46,10 +47,15 @@ class RegisterDoseResult:
 
 class RegisterDoseUseCase:
     def __init__(
-        self, prescriptions: PrescriptionRepository, dose_logs: DoseLogRepository, clock: Clock
+        self,
+        prescriptions: PrescriptionRepository,
+        dose_logs: DoseLogRepository,
+        uow: UnitOfWork,
+        clock: Clock,
     ) -> None:
         self._prescriptions = prescriptions
         self._dose_logs = dose_logs
+        self._uow = uow
         self._clock = clock
 
     async def execute(self, command: RegisterDoseCommand) -> RegisterDoseResult:
@@ -92,6 +98,7 @@ class RegisterDoseUseCase:
             if existing is None:
                 raise
             return self._replay(existing, candidate)
+        await self._uow.commit()
         return RegisterDoseResult(dose_log=candidate, created=True)
 
     @staticmethod
