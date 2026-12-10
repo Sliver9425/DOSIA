@@ -9,8 +9,8 @@ from alembic import context
 from app.core.config import get_settings
 from app.core.database import Base
 
-# Importa aquí los modelos ORM de cada contexto para que autogenerate los vea:
-# from app.contexts.prescription.infrastructure import models  # noqa: F401
+from app.contexts.prescription.infrastructure import models  # noqa: F401
+
 
 config = context.config
 if config.config_file_name is not None:

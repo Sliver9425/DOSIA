@@ -30,6 +30,7 @@ from app.contexts.prescription.domain.value_objects import (
     parse_timezone,
 )
 from tests.prescription.in_memory import (
+    FakeUnitOfWork,
     FixedClock,
     InMemoryDoseLogRepository,
     InMemoryPrescriptionRepository,
@@ -45,6 +46,7 @@ class Context:
     prescription: Prescription
     schedule: Schedule
     dose_logs: InMemoryDoseLogRepository
+    uow: FakeUnitOfWork
     use_case: RegisterDoseUseCase
 
     def command(self, **overrides: Any) -> RegisterDoseCommand:
@@ -75,10 +77,11 @@ def make_context(
         schedules=[schedule],
     )
     repo = dose_logs or InMemoryDoseLogRepository()
+    uow = FakeUnitOfWork()
     use_case = RegisterDoseUseCase(
-        InMemoryPrescriptionRepository([prescription]), repo, FixedClock(now)
+        InMemoryPrescriptionRepository([prescription]), repo, uow, FixedClock(now)
     )
-    return Context(patient_id, prescription, schedule, repo, use_case)
+    return Context(patient_id, prescription, schedule, repo, uow, use_case)
 
 
 class RacyDoseLogRepository(InMemoryDoseLogRepository):
@@ -108,6 +111,8 @@ async def test_creates_a_dose_log() -> None:
     assert result.dose_log.status is DoseStatus.TAKEN
     assert result.dose_log.source is DoseSource.APP
     assert len(ctx.dose_logs.items) == 1
+    assert ctx.uow.commits == 1
+
 
 
 async def test_retry_with_same_payload_is_idempotent() -> None:
@@ -118,6 +123,7 @@ async def test_retry_with_same_payload_is_idempotent() -> None:
     assert second.created is False
     assert second.dose_log.id == first.dose_log.id
     assert len(ctx.dose_logs.items) == 1
+    assert ctx.uow.commits == 1
 
 
 async def test_same_event_id_with_different_payload_conflicts() -> None:
@@ -184,3 +190,4 @@ async def test_concurrent_duplicate_insert_is_resolved_as_replay() -> None:
     result = await ctx.use_case.execute(command)
     assert result.created is False
     assert result.dose_log.id == racy.winner.id
+    assert ctx.uow.commits == 0
