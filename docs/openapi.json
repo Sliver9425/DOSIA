@@ -144,6 +144,89 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "NextDoseItemResponse": {
+        "properties": {
+          "medication": {
+            "title": "Medication",
+            "type": "string"
+          },
+          "pills": {
+            "title": "Pills",
+            "type": "integer"
+          },
+          "prescription_id": {
+            "format": "uuid",
+            "title": "Prescription Id",
+            "type": "string"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "required": [
+          "prescription_id",
+          "schedule_id",
+          "medication",
+          "pills",
+          "strength"
+        ],
+        "title": "NextDoseItemResponse",
+        "type": "object"
+      },
+      "NextDoseResponse": {
+        "properties": {
+          "next_dose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextDoseSlotResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "next_dose"
+        ],
+        "title": "NextDoseResponse",
+        "type": "object"
+      },
+      "NextDoseSlotResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NextDoseItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheduled_for",
+          "items"
+        ],
+        "title": "NextDoseSlotResponse",
+        "type": "object"
+      },
       "RegisterDoseRequest": {
         "additionalProperties": false,
         "properties": {
@@ -278,6 +361,58 @@
         "summary": "Usuario autenticado",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/next-dose": {
+      "get": {
+        "description": "Devuelve la franja más cercana con todos los medicamentos que se toman a esa hora, o `next_dose: null` si no hay tomas pendientes.",
+        "operationId": "get_next_dose_api_v1_patients__patient_id__next_dose_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextDoseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Solo el propio paciente puede consultarla"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Próxima toma del paciente",
+        "tags": [
+          "patients"
         ]
       }
     },

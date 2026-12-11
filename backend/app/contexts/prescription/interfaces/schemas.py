@@ -6,6 +6,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from app.contexts.prescription.domain.entities import DoseLog
 from app.contexts.prescription.domain.value_objects import DoseSource, DoseStatus
+from app.contexts.prescription.application.dto import NextDoseSlot
 
 
 class RegisterDoseRequest(BaseModel):
@@ -40,3 +41,36 @@ class DoseLogResponse(BaseModel):
             recorded_at=dose_log.recorded_at,
             source=dose_log.source,
         )
+
+
+class NextDoseItemResponse(BaseModel):
+    prescription_id: UUID
+    schedule_id: UUID
+    medication: str
+    pills: int
+    strength: str | None
+
+
+class NextDoseSlotResponse(BaseModel):
+    scheduled_for: datetime  # UTC; usar tal cual al registrar la toma
+    items: list[NextDoseItemResponse]
+
+    @classmethod
+    def from_domain(cls, slot: NextDoseSlot) -> Self:
+        return cls(
+            scheduled_for=slot.scheduled_for,
+            items=[
+                NextDoseItemResponse(
+                    prescription_id=item.prescription_id,
+                    schedule_id=item.schedule_id,
+                    medication=item.medication,
+                    pills=item.pills,
+                    strength=item.strength,
+                )
+                for item in slot.items
+            ],
+        )
+
+
+class NextDoseResponse(BaseModel):
+    next_dose: NextDoseSlotResponse | None
