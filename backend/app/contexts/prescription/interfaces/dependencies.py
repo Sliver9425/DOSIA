@@ -1,10 +1,35 @@
-from fastapi import HTTPException, status
+from typing import Annotated
 
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.contexts.prescription.application.get_next_dose import GetNextDoseUseCase
 from app.contexts.prescription.application.register_dose import RegisterDoseUseCase
+from app.contexts.prescription.infrastructure.repositories import (
+    SqlAlchemyDoseLogRepository,
+    SqlAlchemyPrescriptionRepository,
+)
+from app.core.clock import Clock, SystemClock
+from app.core.database import SqlAlchemyUnitOfWork, get_session
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-def get_register_dose_use_case() -> RegisterDoseUseCase:
-    # Se conecta a los repositorios SQLAlchemy en DOS-18; los tests lo sobrescriben
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Persistence not wired yet"
+def get_clock() -> Clock:
+    return SystemClock()
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]
+
+
+def get_register_dose_use_case(session: SessionDep, clock: ClockDep) -> RegisterDoseUseCase:
+    return RegisterDoseUseCase(
+        SqlAlchemyPrescriptionRepository(session),
+        SqlAlchemyDoseLogRepository(session),
+        SqlAlchemyUnitOfWork(session),
+        clock,
     )
+
+
+def get_next_dose_use_case(session: SessionDep, clock: ClockDep) -> GetNextDoseUseCase:
+    return GetNextDoseUseCase(SqlAlchemyPrescriptionRepository(session), clock)
