@@ -17,6 +17,7 @@ from app.contexts.prescription.domain.exceptions import (
     DuplicateClientEventError,
 )
 from app.contexts.prescription.domain.value_objects import (
+    PrescriptionId,
     ClientEventId,
     Dosage,
     DoseStatus,
@@ -57,9 +58,9 @@ async def db_session() -> AsyncIterator[AsyncSession]:
     await engine.dispose()
 
 
-def make_prescription() -> Prescription:
+def make_prescription(patient_id: PatientId | None = None) -> Prescription:
     return Prescription.create(
-        patient_id=PatientId(uuid4()),
+        patient_id=patient_id or PatientId(uuid4()),
         medication=MedicationName("Losartán 50 mg"),
         dosage=Dosage(pills=1, strength="50 mg"),
         timezone=parse_timezone("America/Guayaquil"),
@@ -179,3 +180,27 @@ async def test_register_dose_flow_with_real_repositories(db_session: AsyncSessio
     assert first.created is True
     assert second.created is False
     assert second.dose_log.id == first.dose_log.id
+
+
+async def test_list_for_patient_includes_inactive_prescriptions(db_session: AsyncSession) -> None:
+    repo = SqlAlchemyPrescriptionRepository(db_session)
+    patient_id = PatientId(uuid4())
+    active, inactive = make_prescription(patient_id), make_prescription(patient_id)
+    await repo.add(active)
+    await repo.add(inactive)
+    inactive.deactivate()
+    await repo.save(inactive)
+
+    assert {p.id for p in await repo.list_for_patient(patient_id)} == {active.id, inactive.id}
+    assert [p.id for p in await repo.list_active_for_patient(patient_id)] == [active.id]
+
+
+async def test_get_for_update_returns_the_aggregate(db_session: AsyncSession) -> None:
+    repo = SqlAlchemyPrescriptionRepository(db_session)
+    prescription = make_prescription()
+    await repo.add(prescription)
+
+    loaded = await repo.get_for_update(prescription.id)
+    assert loaded is not None
+    assert loaded.schedules == prescription.schedules
+    assert await repo.get_for_update(PrescriptionId(uuid4())) is None

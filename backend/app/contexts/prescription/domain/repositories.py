@@ -15,9 +15,16 @@ class PrescriptionRepository(Protocol):
 
     async def get(self, prescription_id: PrescriptionId) -> Prescription | None: ...
 
+    async def get_for_update(self, prescription_id: PrescriptionId) -> Prescription | None:
+        """Como `get`, pero bloquea la receta hasta el commit (evita pérdida de actualizaciones)."""
+
     async def list_active_for_patient(self, patient_id: PatientId) -> list[Prescription]: ...
 
-    async def save(self, prescription: Prescription) -> None: ...
+    async def list_for_patient(self, patient_id: PatientId) -> list[Prescription]:
+        """Todas las recetas del paciente, activas e inactivas."""
+
+    async def save(self, prescription: Prescription) -> None:
+        """Lanza DuplicateScheduleError si se violan las restricciones de unicidad de horarios."""
 
 
 class DoseLogRepository(Protocol):

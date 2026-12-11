@@ -36,6 +36,12 @@ class InMemoryPrescriptionRepository:
 
     async def save(self, prescription: Prescription) -> None:
         return None
+    
+    async def get_for_update(self, prescription_id: PrescriptionId) -> Prescription | None:
+        return await self.get(prescription_id)
+
+    async def list_for_patient(self, patient_id: PatientId) -> list[Prescription]:
+        return [p for p in self._items if p.patient_id == patient_id]
 
 
 class InMemoryDoseLogRepository:
