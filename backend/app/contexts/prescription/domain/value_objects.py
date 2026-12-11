@@ -13,6 +13,7 @@ PatientId = NewType("PatientId", UUID)
 ClientEventId = NewType("ClientEventId", UUID)
 
 MAX_PILLS_PER_DOSE = 5  # ajustable según el hardware del pastillero
+MAX_SCHEDULES_PER_PRESCRIPTION = 12
 
 
 class Weekday(IntEnum):

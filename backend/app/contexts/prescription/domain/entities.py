@@ -13,6 +13,7 @@ from app.contexts.prescription.domain.exceptions import (
 )
 from app.contexts.prescription.domain.value_objects import (
     EVERY_DAY,
+    MAX_SCHEDULES_PER_PRESCRIPTION,
     ClientEventId,
     Dosage,
     DoseLogId,
@@ -75,6 +76,10 @@ class Prescription:
         initial = list(schedules)
         if not initial:
             raise BusinessRuleViolationError("A prescription needs at least one schedule")
+        if len(initial) > MAX_SCHEDULES_PER_PRESCRIPTION:
+            raise BusinessRuleViolationError(
+                f"A prescription cannot have more than {MAX_SCHEDULES_PER_PRESCRIPTION} schedules"
+            )
         for index, schedule in enumerate(initial):
             for other in initial[index + 1 :]:
                 if schedule.overlaps(other):
@@ -118,6 +123,10 @@ class Prescription:
         return tuple(sorted(self._schedules, key=lambda schedule: schedule.dose_time))
 
     def add_schedule(self, schedule: Schedule) -> None:
+        if len(self._schedules) >= MAX_SCHEDULES_PER_PRESCRIPTION:
+            raise BusinessRuleViolationError(
+                f"A prescription cannot have more than {MAX_SCHEDULES_PER_PRESCRIPTION} schedules"
+            )
         for existing in self._schedules:
             if existing.id == schedule.id or existing.overlaps(schedule):
                 raise ScheduleConflictError("Schedule overlaps an existing one")
@@ -130,6 +139,17 @@ class Prescription:
         if not remaining:
             raise BusinessRuleViolationError("A prescription needs at least one schedule")
         self._schedules = remaining
+
+    def rename_medication(self, medication: MedicationName) -> None:
+        self.medication = medication
+
+    def change_dosage(self, dosage: Dosage) -> None:
+        self.dosage = dosage
+
+    def set_end_date(self, end_date: date | None) -> None:
+        if end_date is not None and end_date < self.start_date:
+            raise InvalidValueError("end_date cannot be before start_date")
+        self.end_date = end_date
 
     def deactivate(self) -> None:
         self.active = False
@@ -199,6 +219,7 @@ class DoseLog:
             recorded_at=recorded_at,
             source=source,
         )
+
     def same_event_as(self, other: "DoseLog") -> bool:
         """Mismo contenido que otro registro (ignora el id interno)."""
         return (
@@ -209,4 +230,4 @@ class DoseLog:
             and self.scheduled_for == other.scheduled_for
             and self.recorded_at == other.recorded_at
             and self.source == other.source
-        )    
+        )

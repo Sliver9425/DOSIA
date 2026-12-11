@@ -38,10 +38,26 @@ class SqlAlchemyPrescriptionRepository:
         row = await self._session.get(PrescriptionRow, prescription_id, populate_existing=True)
         return prescription_to_domain(row) if row is not None else None
 
+    async def get_for_update(self, prescription_id: PrescriptionId) -> Prescription | None:
+        row = await self._session.get(
+            PrescriptionRow, prescription_id, with_for_update=True, populate_existing=True
+        )
+        return prescription_to_domain(row) if row is not None else None
+
     async def list_active_for_patient(self, patient_id: PatientId) -> list[Prescription]:
         statement = (
             select(PrescriptionRow)
             .where(PrescriptionRow.patient_id == patient_id, PrescriptionRow.active.is_(True))
+            .order_by(PrescriptionRow.created_at)
+            .execution_options(populate_existing=True)
+        )
+        result = await self._session.execute(statement)
+        return [prescription_to_domain(row) for row in result.scalars()]
+
+    async def list_for_patient(self, patient_id: PatientId) -> list[Prescription]:
+        statement = (
+            select(PrescriptionRow)
+            .where(PrescriptionRow.patient_id == patient_id)
             .order_by(PrescriptionRow.created_at)
             .execution_options(populate_existing=True)
         )
@@ -54,7 +70,6 @@ class SqlAlchemyPrescriptionRepository:
             raise PrescriptionNotFoundError("Prescription not found")
         apply_prescription(row, prescription)
         await self._session.flush()
-
 
 class SqlAlchemyDoseLogRepository:
     def __init__(self, session: AsyncSession) -> None:
