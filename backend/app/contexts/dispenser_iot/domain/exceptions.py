@@ -11,3 +11,7 @@ class DispenserUnavailableError(DomainError):
 
 class InvalidStateTransitionError(DomainError):
     """La transición de estado solicitada no es válida desde el estado actual."""
+
+
+class DeviceNotConnectedError(DomainError):
+    """No hay conexión activa con el pastillero, o el envío falló."""

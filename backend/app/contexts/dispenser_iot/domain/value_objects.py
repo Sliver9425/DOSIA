@@ -2,11 +2,14 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
+from uuid import UUID
 
 from app.contexts.dispenser_iot.domain.exceptions import InvalidDeviceDataError
 
 LOW_BATTERY_THRESHOLD = 20  # porcentaje; igual o inferior se considera batería baja
 HEARTBEAT_TIMEOUT = timedelta(seconds=90)  # sin latido más tiempo que esto = desconectado
+COMPARTMENT_COUNT = 6  # compartimentos del carrusel
+MAX_PILLS_PER_DISPENSE = 5  # límite físico de la bandeja; mantener alineado con la receta
 
 _DEVICE_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{2,63}")
 
@@ -55,3 +58,20 @@ class BatteryLevel:
     @property
     def is_low(self) -> bool:
         return self.percent <= LOW_BATTERY_THRESHOLD
+
+
+@dataclass(frozen=True, slots=True)
+class DispenseCommand:
+    """Orden de dispensar. `dose_id` correlaciona las respuestas del dispositivo."""
+
+    dose_id: UUID
+    pills: int
+    compartment: int | None = None  # None = el dispositivo decide
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.pills <= MAX_PILLS_PER_DISPENSE:
+            raise InvalidDeviceDataError(
+                f"Pills per dispense must be between 1 and {MAX_PILLS_PER_DISPENSE}"
+            )
+        if self.compartment is not None and not 1 <= self.compartment <= COMPARTMENT_COUNT:
+            raise InvalidDeviceDataError(f"Compartment must be between 1 and {COMPARTMENT_COUNT}")
