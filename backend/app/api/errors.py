@@ -3,6 +3,7 @@ import re
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.core.errors import DomainError
 from app.core.schemas import ErrorBody, ErrorResponse
@@ -18,6 +19,14 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     prescription_errors.IdempotencyConflictError: 409,
     prescription_errors.DoseAlreadyRegisteredError: 409,
     prescription_errors.DuplicateClientEventError: 409,
+    dispenser_errors.InvalidDeviceDataError: 422,
+    dispenser_errors.DispenserNotFoundError: 404,
+    dispenser_errors.DispenserLimitReachedError: 409,
+    dispenser_errors.DeviceAlreadyRegisteredError: 409,
+    dispenser_errors.DispenserUnavailableError: 409,
+    dispenser_errors.InvalidStateTransitionError: 409,
+    dispenser_errors.DeviceNotConnectedError: 409,
+    dispenser_errors.InvalidDeviceCredentialError: 401,
 }
 
 
