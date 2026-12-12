@@ -28,3 +28,8 @@
 | Alerta de peligro | `is_danger_alert` | Marca que una respuesta describe una interacción potencialmente peligrosa. | assistant |
 | Proveedor usado | `provider_used` | Qué modelo respondió: `groq` u `ollama`. | assistant |
 | Franja de toma | `NextDoseSlot` | Conjunto de medicamentos que deben tomarse en el mismo instante. | prescription |
+| Estado del pastillero | `DispenserStatus` | Estado efectivo que muestra el LED: `idle` (verde), `dispensing` (azul), `jammed` (rojo), `low_battery` (amarillo), `disconnected` (gris). Prioridad: desconectado > atascado > dispensando > batería baja > inactivo. | dispenser_iot |
+| Estado operativo | `OperationalState` | Estado físico que reporta el propio dispositivo: `idle`, `dispensing` o `jammed`. | dispenser_iot |
+| Latido | `TELEMETRY_HEARTBEAT`, `TelemetryReading` | Lectura periódica del pastillero (batería y estado operativo). Más de 90 s sin latido = desconectado. | dispenser_iot |
+| Batería baja | `LOW_BATTERY_THRESHOLD` | Nivel de batería igual o inferior al 20 %. | dispenser_iot |
+| Pronóstico de batería | `estimate_battery_days` | Días estimados de autonomía según el ritmo de descarga desde la última recarga; vacío si no hay datos suficientes. | dispenser_iot |

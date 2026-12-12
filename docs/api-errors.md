@@ -46,3 +46,67 @@ Solo rol `patient`. Cuerpo:
 4. Error de red, timeout o `5xx`: conservar y reintentar con espera creciente.
 5. `401`: renovar el token y reintentar.
 6. `404`, `409` (salvo `duplicate_client_event`) o `422`: el evento no se arregla reintentando. Sacarlo de la cola y, si corresponde, avisar al usuario.
+
+## `GET /api/v1/patients/{patient_id}/next-dose`
+
+Solo rol `patient`, y `patient_id` debe ser el del propio usuario (si no, 403 con `detail`).
+
+```json
+{
+  "next_dose": {
+    "scheduled_for": "2026-12-05T13:00:00Z",
+    "items": [
+      {
+        "prescription_id": "uuid",
+        "schedule_id": "uuid",
+        "medication": "Losartán 50 mg",
+        "pills": 1,
+        "strength": null
+      }
+    ]
+  }
+}
+```
+
+- `items` agrupa **todos** los medicamentos de esa hora; mostrarlos juntos.
+- `next_dose` es `null` si no hay tomas pendientes.
+- Al registrar la toma, enviar `scheduled_for` **tal cual** lo devolvió este endpoint, y el `schedule_id` y `prescription_id` del item correspondiente.
+
+## Recetas (DOS-63)
+
+Solo rol `patient`. Todas las respuestas devuelven la **receta completa** actualizada.
+
+| Método y ruta | OK | Descripción |
+|---|---|---|
+| `POST /api/v1/patients/{patient_id}/prescriptions` | 201 | Crear receta con horarios |
+| `GET /api/v1/patients/{patient_id}/prescriptions?active_only=true` | 200 | Listar (por defecto solo activas) |
+| `GET /api/v1/prescriptions/{prescription_id}` | 200 | Ver una receta |
+| `PATCH /api/v1/prescriptions/{prescription_id}` | 200 | Editar nombre, dosis, concentración o fecha de fin |
+| `POST /api/v1/prescriptions/{prescription_id}/deactivate` | 200 | Desactivar (idempotente) |
+| `POST /api/v1/prescriptions/{prescription_id}/schedules` | 201 | Añadir un horario |
+| `DELETE /api/v1/prescriptions/{prescription_id}/schedules/{schedule_id}` | 200 | Quitar un horario |
+
+Crear:
+
+```json
+{
+  "medication_name": "Metformina 850 mg",
+  "pills": 1,
+  "strength": "850 mg",
+  "timezone": "America/Guayaquil",
+  "start_date": "2026-12-04",
+  "end_date": null,
+  "schedules": [{ "dose_time": "08:00", "days": [0, 1, 2, 3, 4, 5, 6] }]
+}
+```
+
+Reglas:
+
+- `days`: `0` = lunes ... `6` = domingo. Si se omite, todos los días. `dose_time` es hora **local** (HH:MM).
+- `start_date` es opcional: por defecto, hoy en la zona horaria del paciente.
+- `timezone` (IANA) y `start_date` **no se pueden editar**; el `PATCH` con ellos devuelve 422. Para cambiarlos, crear otra receta.
+- `PATCH`: un campo omitido no cambia; `strength` o `end_date` en `null` los borra.
+- Límites: máximo 12 horarios por receta y 50 recetas activas por paciente (`409 business_rule_violation`).
+- No se puede quitar el último horario (`409 business_rule_violation`). Un horario que coincide en hora y día con otro da `409 schedule_conflict`.
+- Receta ajena o inexistente: `404 prescription_not_found`. `patient_id` de otro paciente en la ruta: `403`.
+- Tras desactivar, la receta deja de aparecer en `next-dose`.
