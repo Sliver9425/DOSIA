@@ -1,12 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from app.contexts.prescription.domain.entities import DoseLog
-from app.contexts.prescription.domain.value_objects import DoseSource, DoseStatus
 from app.contexts.prescription.application.dto import NextDoseSlot
+from app.contexts.prescription.domain.entities import DoseLog, Prescription
+from app.contexts.prescription.domain.value_objects import (
+    EVERY_DAY,
+    MAX_SCHEDULES_PER_PRESCRIPTION,
+    DoseSource,
+    DoseStatus,
+    Weekday,
+)
 
 
 class RegisterDoseRequest(BaseModel):
@@ -74,3 +80,80 @@ class NextDoseSlotResponse(BaseModel):
 
 class NextDoseResponse(BaseModel):
     next_dose: NextDoseSlotResponse | None
+
+
+class ScheduleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dose_time: time = Field(description="Hora local de la toma, formato HH:MM")
+    days: list[Weekday] = Field(
+        default_factory=lambda: sorted(EVERY_DAY),
+        min_length=1,
+        max_length=7,
+        description="Días de la semana: 0 = lunes ... 6 = domingo. Por defecto, todos",
+    )
+
+
+class CreatePrescriptionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    medication_name: str
+    pills: int = Field(description="Pastillas por toma")
+    strength: str | None = Field(default=None, description='Concentración, ej. "50 mg"')
+    timezone: str = Field(description="Zona horaria IANA, ej. America/Guayaquil")
+    start_date: date | None = Field(
+        default=None, description="Por defecto, hoy en la zona horaria del paciente"
+    )
+    end_date: date | None = None
+    schedules: list[ScheduleRequest] = Field(
+        min_length=1, max_length=MAX_SCHEDULES_PER_PRESCRIPTION
+    )
+
+
+class UpdatePrescriptionRequest(BaseModel):
+    """`timezone` y `start_date` no se pueden editar. Un `null` explícito en
+    `strength` o `end_date` los borra; omitirlos los deja como están."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    medication_name: str | None = None
+    pills: int | None = None
+    strength: str | None = None
+    end_date: date | None = None
+
+
+class ScheduleResponse(BaseModel):
+    id: UUID
+    dose_time: time
+    days: list[Weekday]
+
+
+class PrescriptionResponse(BaseModel):
+    id: UUID
+    patient_id: UUID
+    medication_name: str
+    pills: int
+    strength: str | None
+    timezone: str
+    start_date: date
+    end_date: date | None
+    active: bool
+    schedules: list[ScheduleResponse]
+
+    @classmethod
+    def from_domain(cls, prescription: Prescription) -> Self:
+        return cls(
+            id=prescription.id,
+            patient_id=prescription.patient_id,
+            medication_name=prescription.medication.value,
+            pills=prescription.dosage.pills,
+            strength=prescription.dosage.strength,
+            timezone=prescription.timezone.key,
+            start_date=prescription.start_date,
+            end_date=prescription.end_date,
+            active=prescription.active,
+            schedules=[
+                ScheduleResponse(id=s.id, dose_time=s.dose_time, days=sorted(s.days))
+                for s in prescription.schedules
+            ],
+        )
