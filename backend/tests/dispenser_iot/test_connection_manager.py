@@ -9,7 +9,7 @@ import pytest
 from app.contexts.dispenser_iot.domain.exceptions import DeviceNotConnectedError
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, DispenseCommand
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
-    REPLACED_CLOSE_CODE,
+    REPLACED_CLOSE_CODE,REVOKED_CLOSE_CODE,
     WebSocketConnectionManager,
 )
 from tests.dispenser_iot.fakes import FakeWebSocket, FixedClock, TracingWebSocket
@@ -110,3 +110,16 @@ async def test_concurrent_sends_to_the_same_device_do_not_overlap() -> None:
     await manager.register(DEVICE, socket)
     await asyncio.gather(manager.ping(DEVICE), manager.ping(DEVICE))
     assert socket.trace == ["start", "end", "start", "end"]
+
+
+async def test_disconnect_closes_and_forgets_the_connection() -> None:
+    manager = make_manager()
+    socket = FakeWebSocket()
+    await manager.register(DEVICE, socket)
+
+    await manager.disconnect(DEVICE)
+
+    assert not manager.is_connected(DEVICE)
+    assert socket.closed is not None
+    assert socket.closed[0] == REVOKED_CLOSE_CODE
+    await manager.disconnect(DEVICE)  # sin conexión: no falla

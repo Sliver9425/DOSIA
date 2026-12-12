@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
 from uuid import UUID
+from typing import NewType
 
 from app.contexts.dispenser_iot.domain.exceptions import InvalidDeviceDataError
 
@@ -10,6 +11,10 @@ LOW_BATTERY_THRESHOLD = 20  # porcentaje; igual o inferior se considera batería
 HEARTBEAT_TIMEOUT = timedelta(seconds=90)  # sin latido más tiempo que esto = desconectado
 COMPARTMENT_COUNT = 6  # compartimentos del carrusel
 MAX_PILLS_PER_DISPENSE = 5  # límite físico de la bandeja; mantener alineado con la receta
+OwnerId = NewType("OwnerId", UUID)
+
+MAX_DISPENSERS_PER_OWNER = 5
+MAX_DISPENSER_NAME_LENGTH = 60
 
 _DEVICE_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{2,63}")
 
@@ -75,3 +80,16 @@ class DispenseCommand:
             )
         if self.compartment is not None and not 1 <= self.compartment <= COMPARTMENT_COUNT:
             raise InvalidDeviceDataError(f"Compartment must be between 1 and {COMPARTMENT_COUNT}")
+
+
+@dataclass(frozen=True, slots=True)
+class DispenserName:
+    value: str
+
+    def __post_init__(self) -> None:
+        cleaned = " ".join(self.value.split())
+        if not 1 <= len(cleaned) <= MAX_DISPENSER_NAME_LENGTH:
+            raise InvalidDeviceDataError(
+                f"Dispenser name must have between 1 and {MAX_DISPENSER_NAME_LENGTH} characters"
+            )
+        object.__setattr__(self, "value", cleaned)
