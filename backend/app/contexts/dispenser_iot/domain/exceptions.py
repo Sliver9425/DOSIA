@@ -15,3 +15,18 @@ class InvalidStateTransitionError(DomainError):
 
 class DeviceNotConnectedError(DomainError):
     """No hay conexión activa con el pastillero, o el envío falló."""
+
+class DispenserNotFoundError(DomainError):
+    """El pastillero no existe, fue dado de baja o no pertenece al usuario."""
+
+
+class DispenserLimitReachedError(DomainError):
+    """El propietario alcanzó el máximo de pastilleros activos."""
+
+
+class DeviceAlreadyRegisteredError(DomainError):
+    """El identificador del dispositivo ya está registrado."""
+
+
+class InvalidDeviceCredentialError(DomainError):
+    """Credencial inválida, dispositivo desconocido o dado de baja."""

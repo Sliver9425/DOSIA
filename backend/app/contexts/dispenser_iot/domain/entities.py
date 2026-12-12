@@ -1,6 +1,13 @@
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Self
 
+from app.contexts.dispenser_iot.domain.credentials import (
+    credential_matches,
+    generate_credential,
+    hash_credential,
+)
 from app.contexts.dispenser_iot.domain.exceptions import (
     DispenserUnavailableError,
     InvalidDeviceDataError,
@@ -10,8 +17,10 @@ from app.contexts.dispenser_iot.domain.value_objects import (
     HEARTBEAT_TIMEOUT,
     BatteryLevel,
     DeviceId,
+    DispenserName,
     DispenserStatus,
     OperationalState,
+    OwnerId,
 )
 
 
@@ -107,3 +116,66 @@ class Dispenser:
         instant = to_utc(at, "at")
         if self.last_seen_at is None or instant > self.last_seen_at:
             self.last_seen_at = instant
+
+
+class DispenserRegistration:
+    """Raíz del agregado de identidad y acceso: quién es el dueño y con qué credencial entra."""
+
+    def __init__(
+        self,
+        *,
+        id: DeviceId,
+        owner_id: OwnerId,
+        name: DispenserName,
+        credential_hash: str,
+        registered_at: datetime,
+        revoked_at: datetime | None = None,
+    ) -> None:
+        self.id = id
+        self.owner_id = owner_id
+        self.name = name
+        self.credential_hash = credential_hash
+        self.registered_at = to_utc(registered_at, "registered_at")
+        self.revoked_at = to_utc(revoked_at, "revoked_at") if revoked_at else None
+
+    @classmethod
+    def register(
+        cls, *, owner_id: OwnerId, name: DispenserName, registered_at: datetime
+    ) -> tuple[Self, str]:
+        """Crea el registro con un identificador generado.
+
+        Devuelve también la credencial en claro: esta es la única vez que existe.
+        """
+        credential = generate_credential()
+        registration = cls(
+            id=DeviceId(f"dosia-{secrets.token_hex(6)}"),
+            owner_id=owner_id,
+            name=name,
+            credential_hash=hash_credential(credential),
+            registered_at=registered_at,
+        )
+        return registration, credential
+
+    @property
+    def is_active(self) -> bool:
+        return self.revoked_at is None
+
+    def verify_credential(self, credential: str) -> bool:
+        return self.is_active and credential_matches(credential, self.credential_hash)
+
+    def rotate_credential(self) -> str:
+        if not self.is_active:
+            raise InvalidStateTransitionError("Dispenser registration is revoked")
+        credential = generate_credential()
+        self.credential_hash = hash_credential(credential)
+        return credential
+
+    def revoke(self, at: datetime) -> None:
+        if self.is_active:  # idempotente
+            self.revoked_at = to_utc(at, "at")
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, DispenserRegistration) and other.id == self.id
+
+    def __hash__(self) -> int:
+        return hash(self.id)

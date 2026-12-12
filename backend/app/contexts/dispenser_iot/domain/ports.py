@@ -14,3 +14,6 @@ class DispenserGateway(Protocol):
     async def dispense(self, device_id: DeviceId, command: DispenseCommand) -> None: ...
 
     async def ping(self, device_id: DeviceId) -> None: ...
+
+    async def disconnect(self, device_id: DeviceId) -> None:
+        """Cierra la conexión si existe. No falla si no hay ninguna."""

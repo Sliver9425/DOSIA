@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 SEND_TIMEOUT_SECONDS = 5.0
 REPLACED_CLOSE_CODE = 4001  # la conexión fue sustituida por otra más reciente
 SEND_FAILED_CLOSE_CODE = 1011
+REVOKED_CLOSE_CODE = 4003  # credencial revocada o rotada
 
 
 @dataclass(slots=True)
@@ -54,6 +55,14 @@ class WebSocketConnectionManager:
         current = self._connections.get(device_id)
         if current is not None and current.websocket is websocket:
             del self._connections[device_id]
+
+    async def disconnect(self, device_id: DeviceId) -> None:
+        """Cierra la conexión del dispositivo si existe. No falla si no hay ninguna."""
+        connection = self._connections.pop(device_id, None)
+        if connection is not None:
+            await self._close_quietly(
+                connection.websocket, REVOKED_CLOSE_CODE, "Credential revoked or rotated"
+            )
 
     async def dispense(self, device_id: DeviceId, command: DispenseCommand) -> None:
         await self._send(

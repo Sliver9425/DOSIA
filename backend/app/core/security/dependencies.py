@@ -71,3 +71,13 @@ def require_roles(*allowed: Role) -> Callable[..., Awaitable[AuthenticatedUser]]
         return user
 
     return checker
+
+
+PatientUser = Annotated[AuthenticatedUser, Depends(require_roles(Role.PATIENT))]
+
+
+def ensure_own_patient(patient_id: UUID, user: AuthenticatedUser) -> None:
+    if patient_id != user.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Cannot access another patient's data"
+        )
