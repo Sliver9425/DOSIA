@@ -1,24 +1,29 @@
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
 
+from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
 from app.contexts.dispenser_iot.application.registrations import (
+    AuthenticateDeviceUseCase,
     ListDispensersUseCase,
     RegisterDispenserUseCase,
     RevokeDispenserUseCase,
     RotateCredentialUseCase,
 )
+from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
 from app.contexts.dispenser_iot.domain.ports import DispenserGateway
 from app.contexts.dispenser_iot.infrastructure.repositories import (
     SqlAlchemyDispenserRegistrationRepository,
 )
+from app.contexts.dispenser_iot.infrastructure.state_store import InMemoryDispenserStateStore
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
     WebSocketConnectionManager,
 )
 from app.core.clock import SystemClock
-from app.core.database import SqlAlchemyUnitOfWork
+from app.core.database import SqlAlchemyUnitOfWork, get_session_factory
 from app.core.deps import ClockDep, SessionDep
 
 
@@ -54,3 +59,29 @@ def get_dispenser_use_cases(
         rotate=RotateCredentialUseCase(repo, uow, gateway),
         revoke=RevokeDispenserUseCase(repo, uow, gateway, clock),
     )
+
+
+@lru_cache
+def get_state_store() -> InMemoryDispenserStateStore:
+    """Estado vivo de los pastilleros: una instancia por proceso."""
+    return InMemoryDispenserStateStore()
+
+
+def get_process_event_use_case() -> ProcessDeviceEventUseCase:
+    return ProcessDeviceEventUseCase(get_state_store(), SystemClock())
+
+
+DeviceAuthenticator = Callable[[str, str], Awaitable[DispenserRegistration]]
+
+
+def get_device_authenticator() -> DeviceAuthenticator:
+    """Autentica con una sesión corta: la conexión WebSocket dura horas y no debe retener BD."""
+
+    async def authenticate(device_id: str, credential: str) -> DispenserRegistration:
+        async with get_session_factory()() as session:
+            use_case = AuthenticateDeviceUseCase(
+                SqlAlchemyDispenserRegistrationRepository(session)
+            )
+            return await use_case.execute(device_id, credential)
+
+    return authenticate

@@ -9,6 +9,7 @@ from app.api.errors import register_exception_handlers
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import get_engine
+from app.contexts.dispenser_iot.interfaces.ws import router as dispenser_ws_router
 
 
 @asynccontextmanager
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(api_router)
+    app.include_router(dispenser_ws_router)
     return app
 
 

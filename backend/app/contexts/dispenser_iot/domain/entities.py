@@ -111,6 +111,10 @@ class Dispenser:
         self.state = OperationalState.IDLE
         self._touch(at)
 
+    def mark_seen(self, at: datetime) -> None:
+        """Registra señal de vida (cualquier mensaje recibido) sin cambiar el estado."""
+        self._touch(at)    
+
     def _touch(self, at: datetime) -> None:
         """Un evento del dispositivo demuestra que está conectado."""
         instant = to_utc(at, "at")
