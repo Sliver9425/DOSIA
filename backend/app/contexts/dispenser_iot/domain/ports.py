@@ -1,13 +1,19 @@
 from typing import Protocol
 
+from app.contexts.dispenser_iot.domain.entities import Dispenser
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, DispenseCommand
 
 
-class DispenserGateway(Protocol):
-    """Canal de salida hacia los pastilleros.
+class DispenserStateStore(Protocol):
+    """Estado vivo de los pastilleros (batería, atasco, última señal)."""
 
-    `dispense` y `ping` lanzan DeviceNotConnectedError si no hay conexión o el envío falla.
-    """
+    async def get(self, device_id: DeviceId) -> Dispenser | None: ...
+
+    async def save(self, dispenser: Dispenser) -> None: ...
+
+
+class DispenserGateway(Protocol):
+    """Comunicación en tiempo real con los dispositivos dispensadores."""
 
     def is_connected(self, device_id: DeviceId) -> bool: ...
 

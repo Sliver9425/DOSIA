@@ -78,6 +78,9 @@ class WebSocketConnectionManager:
     async def ping(self, device_id: DeviceId) -> None:
         await self._send(device_id, "PING", {})
 
+    async def send_error(self, device_id: DeviceId, code: str, message: str) -> None:
+        await self._send(device_id, "ERROR", {"code": code, "message": message})
+
     async def _send(self, device_id: DeviceId, message_type: str, payload: dict[str, Any]) -> None:
         connection = self._connections.get(device_id)
         if connection is None:

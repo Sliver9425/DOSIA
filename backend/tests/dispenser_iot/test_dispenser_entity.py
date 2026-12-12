@@ -118,3 +118,12 @@ def test_device_events_refresh_last_seen() -> None:
     dispenser.report_jam(event_time)
     assert dispenser.last_seen_at == event_time
     assert dispenser.status_at(event_time + 10 * SECOND) is DispenserStatus.JAMMED
+
+
+def test_mark_seen_refreshes_liveness_without_changing_state() -> None:
+    dispenser = seen(state=OperationalState.JAMMED)
+    later = T0 + timedelta(minutes=5)
+    dispenser.mark_seen(later)
+    assert dispenser.last_seen_at == later
+    assert dispenser.state is OperationalState.JAMMED
+    assert dispenser.status_at(later + 10 * SECOND) is DispenserStatus.JAMMED
