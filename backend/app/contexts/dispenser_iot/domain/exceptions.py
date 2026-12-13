@@ -30,3 +30,19 @@ class DeviceAlreadyRegisteredError(DomainError):
 
 class InvalidDeviceCredentialError(DomainError):
     """Credencial inválida, dispositivo desconocido o dado de baja."""
+
+
+class PlannedDoseNotFoundError(DomainError):
+    """La toma no existe, no es del paciente, no corresponde a un horario real o está inactiva."""
+
+
+class DoseAlreadyCompletedError(DomainError):
+    """La toma ya tiene un registro: no se puede dispensar de nuevo."""
+
+
+class DispenseAlreadyRequestedError(DomainError):
+    """La franja ya tiene una orden de dispensado abierta."""
+
+
+class DoseRecordingFailedError(DomainError):
+    """No se pudo registrar la toma en el contexto de recetas."""

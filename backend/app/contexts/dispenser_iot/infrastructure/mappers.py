@@ -1,6 +1,11 @@
-from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
-from app.contexts.dispenser_iot.domain.value_objects import DeviceId, DispenserName, OwnerId
-from app.contexts.dispenser_iot.infrastructure.models import DispenserRow
+from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.value_objects import (
+    DeviceId,
+    DispenseRequestStatus,
+    DispenserName,
+    OwnerId,
+)
+from app.contexts.dispenser_iot.infrastructure.models import DispenserRow, DispenseRequestRow
 
 
 def registration_to_row(registration: DispenserRegistration) -> DispenserRow:
@@ -29,3 +34,40 @@ def apply_registration(row: DispenserRow, registration: DispenserRegistration) -
     row.name = registration.name.value
     row.credential_hash = registration.credential_hash
     row.revoked_at = registration.revoked_at
+
+
+def request_to_row(request: DispenseRequest) -> DispenseRequestRow:
+    return DispenseRequestRow(
+        id=request.id,
+        device_id=request.device_id.value,
+        owner_id=request.owner_id,
+        prescription_id=request.prescription_id,
+        schedule_id=request.schedule_id,
+        scheduled_for=request.scheduled_for,
+        pills=request.pills,
+        compartment=request.compartment,
+        status=request.status.value,
+        requested_at=request.requested_at,
+        taken_at=request.taken_at,
+    )
+
+
+def request_to_domain(row: DispenseRequestRow) -> DispenseRequest:
+    return DispenseRequest(
+        id=row.id,
+        device_id=DeviceId(row.device_id),
+        owner_id=OwnerId(row.owner_id),
+        prescription_id=row.prescription_id,
+        schedule_id=row.schedule_id,
+        scheduled_for=row.scheduled_for,
+        pills=row.pills,
+        compartment=row.compartment,
+        requested_at=row.requested_at,
+        status=DispenseRequestStatus(row.status),
+        taken_at=row.taken_at,
+    )
+
+
+def apply_request(row: DispenseRequestRow, request: DispenseRequest) -> None:
+    row.status = request.status.value
+    row.taken_at = request.taken_at

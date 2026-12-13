@@ -1,8 +1,20 @@
 import asyncio
-from datetime import datetime
-from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
-from app.contexts.dispenser_iot.domain.exceptions import DeviceAlreadyRegisteredError
-from app.contexts.dispenser_iot.domain.value_objects import DeviceId, OwnerId
+from datetime import UTC, datetime
+from uuid import UUID
+
+from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.exceptions import (
+    DeviceAlreadyRegisteredError,
+    DeviceNotConnectedError,
+    DispenseAlreadyRequestedError,
+)
+from app.contexts.dispenser_iot.domain.ports import PlannedDose
+from app.contexts.dispenser_iot.domain.value_objects import (
+    OPEN_DISPENSE_STATUSES,
+    DeviceId,
+    DispenseCommand,
+    OwnerId,
+)
 
 
 class FixedClock:
@@ -56,16 +68,20 @@ class FakeUnitOfWork:
 
 
 class FakeGateway:
-    """Implementa DispenserGateway sin red; registra las desconexiones pedidas."""
+    """Implementa DispenserGateway sin red; registra lo enviado y las desconexiones."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, fail_dispense: bool = False) -> None:
         self.disconnected: list[DeviceId] = []
+        self.dispensed: list[tuple[DeviceId, DispenseCommand]] = []
+        self.fail_dispense = fail_dispense
 
     def is_connected(self, device_id: DeviceId) -> bool:
         return False
 
-    async def dispense(self, device_id: DeviceId, command: object) -> None:
-        return None
+    async def dispense(self, device_id: DeviceId, command: DispenseCommand) -> None:
+        if self.fail_dispense:
+            raise DeviceNotConnectedError("unreachable")
+        self.dispensed.append((device_id, command))
 
     async def ping(self, device_id: DeviceId) -> None:
         return None
@@ -94,3 +110,73 @@ class InMemoryRegistrationRepository:
 
     async def save(self, registration: DispenserRegistration) -> None:
         self.items[registration.id] = registration
+
+
+class InMemoryDispenseRequestRepository:
+    def __init__(self) -> None:
+        self.items: dict[UUID, DispenseRequest] = {}
+
+    async def add(self, request: DispenseRequest) -> None:
+        open_request = await self.find_open_for_slot(
+            request.prescription_id, request.schedule_id, request.scheduled_for
+        )
+        if open_request is not None:
+            raise DispenseAlreadyRequestedError("slot already requested")
+        self.items[request.id] = request
+
+    async def get(self, dose_id: UUID) -> DispenseRequest | None:
+        return self.items.get(dose_id)
+
+    async def get_for_update(self, dose_id: UUID) -> DispenseRequest | None:
+        return self.items.get(dose_id)
+
+    async def find_open_for_slot(
+        self, prescription_id: UUID, schedule_id: UUID, scheduled_for: datetime
+    ) -> DispenseRequest | None:
+        return next(
+            (
+                r
+                for r in self.items.values()
+                if r.prescription_id == prescription_id
+                and r.schedule_id == schedule_id
+                and r.scheduled_for == scheduled_for
+                and r.status in OPEN_DISPENSE_STATUSES
+            ),
+            None,
+        )
+
+    async def save(self, request: DispenseRequest) -> None:
+        self.items[request.id] = request
+
+
+class FakeDosePlan:
+    """Implementa DosePlanPort: devuelve una toma válida o lanza el error configurado."""
+
+    def __init__(self, *, pills: int = 1, error: Exception | None = None) -> None:
+        self.pills = pills
+        self.error = error
+
+    async def plan(
+        self, *, owner_id: OwnerId, prescription_id: UUID, schedule_id: UUID, scheduled_for: datetime
+    ) -> PlannedDose:
+        if self.error is not None:
+            raise self.error
+        return PlannedDose(
+            prescription_id=prescription_id,
+            schedule_id=schedule_id,
+            scheduled_for=scheduled_for.astimezone(UTC),
+            pills=self.pills,
+        )
+
+
+class FakeRecorder:
+    """Implementa DoseRecorderPort: guarda las tomas que se le piden registrar."""
+
+    def __init__(self, *, error: Exception | None = None) -> None:
+        self.error = error
+        self.recorded: list[tuple[DispenseRequest, datetime]] = []
+
+    async def record_taken(self, request: DispenseRequest, taken_at: datetime) -> None:
+        if self.error is not None:
+            raise self.error
+        self.recorded.append((request, taken_at))
