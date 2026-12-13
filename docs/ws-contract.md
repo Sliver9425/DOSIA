@@ -3,7 +3,13 @@
 Conexión: `ws://localhost:8000/ws/dispenser/{device_id}` (el endpoint se implementa en DOS-21).
 `device_id`: 3 a 64 caracteres (letras, números, `-` o `_`), empezando por letra o número. Ejemplo: `dosia-001`.
 
-> La autenticación del dispositivo se define con DOS-65 (registro y vínculo de pastilleros).
+## Autenticación
+
+Cada pastillero se registra con `POST /api/v1/patients/{patient_id}/dispensers` (DOS-65), que devuelve el `device_id` y una `credential` (`dsk_...`) **visible una sola vez**. Esa pareja es la que usa el dispositivo, o el gemelo digital en desarrollo, para conectarse.
+
+- El método exacto de presentar la credencial al abrir el WebSocket se confirma en DOS-21: cabecera `Authorization: Bearer <credential>` para dispositivos y parámetro `?token=` para el gemelo en el navegador (los navegadores no permiten cabeceras en WebSocket).
+- Credencial incorrecta, dispositivo desconocido o dado de baja: la conexión se rechaza sin indicar el motivo.
+- Si el dueño **rota la credencial o da de baja** el pastillero, la conexión abierta se cierra con el código `4003`. El dispositivo no debe reintentar hasta tener una credencial nueva.
 
 ## Sobre común (todos los mensajes, en ambos sentidos)
 
@@ -54,3 +60,4 @@ Prioridad: `disconnected` > `jammed` > `dispensing` > `low_battery` > `idle`.
 - Si el servidor no logra enviar un mensaje (error o más de 5 s), descarta la conexión (código `1011`) y el dispositivo debe reconectar.
 - **Reconexión:** espera exponencial desde 1 s hasta 30 s, con algo de aleatoriedad. Tras reconectar, enviar un `TELEMETRY_HEARTBEAT` inmediato.
 - El estado vive en memoria del servidor: ejecutar `uvicorn` con un **único proceso** (sin `--workers N`). Para varias instancias haría falta un bus de mensajes.
+- Código `4003`: credencial revocada o rotada por el dueño (ver Autenticación).

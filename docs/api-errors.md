@@ -110,3 +110,23 @@ Reglas:
 - No se puede quitar el último horario (`409 business_rule_violation`). Un horario que coincide en hora y día con otro da `409 schedule_conflict`.
 - Receta ajena o inexistente: `404 prescription_not_found`. `patient_id` de otro paciente en la ruta: `403`.
 - Tras desactivar, la receta deja de aparecer en `next-dose`.
+
+## Pastilleros (DOS-65)
+
+Solo rol `patient`.
+
+| Método y ruta | OK | Descripción |
+|---|---|---|
+| `POST /api/v1/patients/{patient_id}/dispensers` | 201 | Registrar un pastillero. Devuelve `device_id` y `credential` |
+| `GET /api/v1/patients/{patient_id}/dispensers` | 200 | Listar los activos (sin credencial) |
+| `POST /api/v1/dispensers/{device_id}/credential/rotate` | 200 | Credencial nueva (invalida la anterior y corta la conexión) |
+| `DELETE /api/v1/dispensers/{device_id}` | 204 | Dar de baja |
+
+Reglas:
+
+- El `device_id` lo genera el servidor (`dosia-` + 12 caracteres hexadecimales). La app **no lo elige**.
+- La `credential` aparece **solo** en la respuesta de registro y de rotación. La app debe mostrarla o transferirla al dispositivo en ese momento (por ejemplo, con un QR); no se puede recuperar después, solo rotar.
+- `name`: de 1 a 60 caracteres (los espacios sobrantes se normalizan).
+- Máximo 5 pastilleros activos por paciente (`409 dispenser_limit_reached`).
+- Pastillero ajeno, inexistente o ya dado de baja: `404 dispenser_not_found`.
+- `invalid_device_data` (422): nombre o `device_id` con formato inválido.
