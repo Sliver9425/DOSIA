@@ -24,8 +24,8 @@ from app.contexts.dispenser_iot.domain.ports import (
     DoseRecorderPort,
 )
 from app.contexts.dispenser_iot.domain.repositories import (
-    DispenserRegistrationRepository,
     DispenseRequestRepository,
+    DispenserRegistrationRepository,
 )
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, DispenseCommand, OwnerId
 from app.core.clock import Clock

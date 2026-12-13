@@ -9,7 +9,8 @@ import pytest
 from app.contexts.dispenser_iot.domain.exceptions import DeviceNotConnectedError
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, DispenseCommand
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
-    REPLACED_CLOSE_CODE,REVOKED_CLOSE_CODE,
+    REPLACED_CLOSE_CODE,
+    REVOKED_CLOSE_CODE,
     WebSocketConnectionManager,
 )
 from tests.dispenser_iot.fakes import FakeWebSocket, FixedClock, TracingWebSocket

@@ -8,6 +8,8 @@ import logging
 from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.contexts.dispenser_iot.application.device_events import (
     DeviceEvent,
     DoseDispensedReported,
@@ -123,6 +125,13 @@ class PrescriptionDoseRecorder:
             logger.info("Dose %s was already registered (confirmed in the app?)", request.id)
         except DomainError as exc:
             raise DoseRecordingFailedError(str(exc)) from exc
+
+        
+
+def build_dose_plan(session: AsyncSession) -> PrescriptionDosePlan:
+    return PrescriptionDosePlan(
+        SqlAlchemyPrescriptionRepository(session), SqlAlchemyDoseLogRepository(session)
+    )
 
 
 def build_dispense_tracker() -> DispenseTracker:

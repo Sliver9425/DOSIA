@@ -11,12 +11,18 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
+from app.contexts.dispenser_iot.application.dispensing import TrackDispenseUseCase
 from app.contexts.dispenser_iot.application.registrations import AuthenticateDeviceUseCase
-from app.contexts.dispenser_iot.domain.entities import Dispenser, DispenserRegistration
+from app.contexts.dispenser_iot.domain.entities import (
+    Dispenser,
+    DispenseRequest,
+    DispenserRegistration,
+)
 from app.contexts.dispenser_iot.domain.value_objects import (
     BatteryLevel,
     DeviceId,
     DispenseCommand,
+    DispenseRequestStatus,
     DispenserName,
     DispenserStatus,
     OperationalState,
@@ -30,10 +36,17 @@ from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
 from app.contexts.dispenser_iot.interfaces.dependencies import (
     get_connection_manager,
     get_device_authenticator,
+    get_dispense_tracker,
     get_process_event_use_case,
 )
 from app.contexts.dispenser_iot.interfaces.ws import MAX_MESSAGE_BYTES
-from tests.dispenser_iot.fakes import FixedClock, InMemoryRegistrationRepository
+from tests.dispenser_iot.fakes import (
+    FakeRecorder,
+    FakeUnitOfWork,
+    FixedClock,
+    InMemoryDispenseRequestRepository,
+    InMemoryRegistrationRepository,
+)
 
 T0 = datetime(2026, 12, 4, 13, 0, tzinfo=UTC)
 
@@ -45,6 +58,8 @@ class WsEnv:
     credential: str
     states: InMemoryDispenserStateStore
     manager: WebSocketConnectionManager
+    requests: InMemoryDispenseRequestRepository
+    recorder: FakeRecorder
 
     @property
     def path(self) -> str:
@@ -85,16 +100,18 @@ def ws_env(fastapi_app: FastAPI) -> Iterator[WsEnv]:
     clock = FixedClock(T0)
     states = InMemoryDispenserStateStore()
     manager = WebSocketConnectionManager(clock)
+    requests = InMemoryDispenseRequestRepository()
+    recorder = FakeRecorder()
     authenticate = AuthenticateDeviceUseCase(registrations)
     process = ProcessDeviceEventUseCase(states, clock)
+    tracker = TrackDispenseUseCase(requests, recorder, FakeUnitOfWork(), clock)
 
     fastapi_app.dependency_overrides[get_device_authenticator] = lambda: authenticate.execute
     fastapi_app.dependency_overrides[get_process_event_use_case] = lambda: process
     fastapi_app.dependency_overrides[get_connection_manager] = lambda: manager
+    fastapi_app.dependency_overrides[get_dispense_tracker] = lambda: tracker.execute
     with TestClient(fastapi_app) as client:
-        yield WsEnv(client, registration.id.value, credential, states, manager)
-
-
+        yield WsEnv(client, registration.id.value, credential, states, manager, requests, recorder)
 def test_rejects_missing_wrong_and_unknown_credentials(ws_env: WsEnv) -> None:
     attempts = (
         ws_env.path,
@@ -208,3 +225,28 @@ def test_backend_messages_reach_the_connected_device(ws_env: WsEnv) -> None:
         received = ws.receive_json()
         assert received["type"] == "DISPENSE_DOSE"
         assert received["payload"]["pills"] == 1
+
+
+def test_dispense_progress_is_tracked_and_the_taken_dose_is_recorded(ws_env: WsEnv) -> None:
+    request = DispenseRequest.create(
+        device_id=DeviceId(ws_env.device_id),
+        owner_id=OwnerId(uuid4()),
+        prescription_id=uuid4(),
+        schedule_id=uuid4(),
+        scheduled_for=T0,
+        pills=1,
+        compartment=None,
+        requested_at=T0,
+    )
+    ws_env.client.portal.call(ws_env.requests.add, request)
+
+    with ws_env.client.websocket_connect(ws_env.url) as ws:
+        ws.send_json(message("DOSE_DISPENSED", {"dose_id": str(request.id)}))
+        sync(ws)
+        assert request.status is DispenseRequestStatus.DISPENSED
+
+        ws.send_json(message("DOSE_TAKEN", {"dose_id": str(request.id)}))
+        sync(ws)
+
+    assert request.status is DispenseRequestStatus.TAKEN
+    assert [recorded for recorded, _ in ws_env.recorder.recorded] == [request]

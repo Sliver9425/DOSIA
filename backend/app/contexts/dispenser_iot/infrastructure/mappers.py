@@ -5,7 +5,7 @@ from app.contexts.dispenser_iot.domain.value_objects import (
     DispenserName,
     OwnerId,
 )
-from app.contexts.dispenser_iot.infrastructure.models import DispenserRow, DispenseRequestRow
+from app.contexts.dispenser_iot.infrastructure.models import DispenseRequestRow, DispenserRow
 
 
 def registration_to_row(registration: DispenserRegistration) -> DispenserRow:

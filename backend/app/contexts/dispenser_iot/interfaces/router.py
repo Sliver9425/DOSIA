@@ -3,12 +3,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
 
+from app.contexts.dispenser_iot.application.dispensing import (
+    RequestDispenseCommand,
+    RequestDispenseUseCase,
+)
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, OwnerId
 from app.contexts.dispenser_iot.interfaces.dependencies import (
     DispenserUseCases,
     get_dispenser_use_cases,
+    get_request_dispense_use_case,
 )
 from app.contexts.dispenser_iot.interfaces.schemas import (
+    DispenseOrderRequest,
+    DispenseOrderResponse,
     DispenserCredentialResponse,
     DispenserResponse,
     RegisterDispenserRequest,
@@ -82,3 +89,45 @@ async def rotate_credential(
 async def revoke_dispenser(device_id: str, user: PatientUser, use_cases: UseCasesDep) -> Response:
     await use_cases.revoke.execute(OwnerId(user.user_id), DeviceId(device_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+RequestDispenseDep = Annotated[RequestDispenseUseCase, Depends(get_request_dispense_use_case)]
+
+
+@dispensers_router.post(
+    "/{device_id}/dispense",
+    response_model=DispenseOrderResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Ordenar al pastillero que dispense un medicamento",
+    description=(
+        "Envía `DISPENSE_DOSE` al pastillero. Dispensa **un medicamento** por llamada: "
+        "para una franja con varios, llamar una vez por cada uno. Cuando el paciente retira "
+        "la pastilla, la toma se registra automáticamente con origen `dispenser`."
+    ),
+    responses={
+        404: {"model": ErrorResponse, "description": "dispenser_not_found, planned_dose_not_found"},
+        409: {
+            "model": ErrorResponse,
+            "description": (
+                "dispenser_unavailable, device_not_connected, "
+                "dispense_already_requested, dose_already_completed"
+            ),
+        },
+    },
+)
+async def request_dispense(
+    device_id: str,
+    body: DispenseOrderRequest,
+    user: PatientUser,
+    use_case: RequestDispenseDep,
+) -> DispenseOrderResponse:
+    request = await use_case.execute(
+        RequestDispenseCommand(
+            owner_id=OwnerId(user.user_id),
+            device_id=DeviceId(device_id),
+            prescription_id=body.prescription_id,
+            schedule_id=body.schedule_id,
+            scheduled_for=body.scheduled_for,
+            compartment=body.compartment,
+        )
+    )
+    return DispenseOrderResponse.from_domain(request)

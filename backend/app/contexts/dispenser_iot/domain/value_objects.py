@@ -2,8 +2,8 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
-from uuid import UUID
 from typing import NewType
+from uuid import UUID
 
 from app.contexts.dispenser_iot.domain.exceptions import InvalidDeviceDataError
 

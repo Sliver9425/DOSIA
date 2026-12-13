@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from app.contexts.dispenser_iot.domain.entities import DispenseRequest, Dispenser
+from app.contexts.dispenser_iot.domain.entities import Dispenser, DispenseRequest
 from app.contexts.dispenser_iot.domain.value_objects import (
     DeviceId,
     DispenseCommand,
