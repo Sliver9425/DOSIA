@@ -2,17 +2,18 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
-import { palette } from '@/ui/palette';
+import { colors } from '@/ui/theme';
 
+// Stack Inicio → Tabs (DOS-47). La pantalla de bienvenida llega con DOS-48;
+// mientras tanto, la sesión iniciada entra directo a las pestañas.
 export default function Index() {
   const { status } = useAuth();
 
   if (status === 'signedOut') return <Redirect href="/login" />;
-  // Hasta que exista la navegación con pestañas (DOS-47), la sesión iniciada entra a Preguntar.
-  if (status === 'signedIn') return <Redirect href="/ask" />;
+  if (status === 'signedIn') return <Redirect href="/hoy" />;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
-      <ActivityIndicator size="large" color={palette.primary} accessibilityLabel="Cargando" />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+      <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Cargando" />
     </View>
   );
 }
