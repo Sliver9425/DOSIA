@@ -74,6 +74,60 @@
         "title": "CreatePrescriptionRequest",
         "type": "object"
       },
+      "DispenserCredentialResponse": {
+        "properties": {
+          "credential": {
+            "description": "Credencial del dispositivo. Se muestra UNA sola vez: no se puede recuperar.",
+            "title": "Credential",
+            "type": "string"
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "registered_at": {
+            "format": "date-time",
+            "title": "Registered At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "name",
+          "registered_at",
+          "credential"
+        ],
+        "title": "DispenserCredentialResponse",
+        "type": "object"
+      },
+      "DispenserResponse": {
+        "properties": {
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "registered_at": {
+            "format": "date-time",
+            "title": "Registered At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "name",
+          "registered_at"
+        ],
+        "title": "DispenserResponse",
+        "type": "object"
+      },
       "DoseLogResponse": {
         "properties": {
           "client_event_id": {
@@ -379,6 +433,22 @@
         "title": "PrescriptionResponse",
         "type": "object"
       },
+      "RegisterDispenserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RegisterDispenserRequest",
+        "type": "object"
+      },
       "RegisterDoseRequest": {
         "additionalProperties": false,
         "properties": {
@@ -605,6 +675,115 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/dispensers/{device_id}": {
+      "delete": {
+        "description": "Invalida su credencial y corta la conexión abierta.",
+        "operationId": "revoke_dispenser_api_v1_dispensers__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dar de baja un pastillero",
+        "tags": [
+          "dispensers"
+        ]
+      }
+    },
+    "/api/v1/dispensers/{device_id}/credential/rotate": {
+      "post": {
+        "description": "Invalida la credencial anterior y corta la conexión abierta del pastillero. La nueva credencial solo se muestra en esta respuesta.",
+        "operationId": "rotate_credential_api_v1_dispensers__device_id__credential_rotate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenserCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Generar una credencial nueva",
+        "tags": [
+          "dispensers"
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "read_me_api_v1_me_get",
@@ -634,6 +813,125 @@
         "summary": "Usuario autenticado",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/dispensers": {
+      "get": {
+        "operationId": "list_dispensers_api_v1_patients__patient_id__dispensers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DispenserResponse"
+                  },
+                  "title": "Response List Dispensers Api V1 Patients  Patient Id  Dispensers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar los pastilleros activos del paciente",
+        "tags": [
+          "dispensers"
+        ]
+      },
+      "post": {
+        "description": "Devuelve el `device_id` y la `credential` del dispositivo. La credencial **solo se muestra en esta respuesta**.",
+        "operationId": "register_dispenser_api_v1_patients__patient_id__dispensers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDispenserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenserCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_limit_reached"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar un pastillero",
+        "tags": [
+          "dispensers"
         ]
       }
     },
