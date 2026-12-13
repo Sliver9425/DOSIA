@@ -56,6 +56,21 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
+/**
+ * Familias tipográficas (DOS-42). Los archivos se cargan en `src/ui/fonts.ts`.
+ * En Android una fuente propia no admite `fontWeight`: cada peso es una familia distinta.
+ */
+export const fontFamily = {
+  /** Nunito ExtraBold 800: títulos 34 y 32, logotipo. */
+  headingExtraBold: 'Nunito_800ExtraBold',
+  /** Nunito Bold 700: títulos 28. */
+  headingBold: 'Nunito_700Bold',
+  /** Atkinson Hyperlegible Regular 400: cuerpo y navegación. */
+  body: 'AtkinsonHyperlegible_400Regular',
+  /** Atkinson Hyperlegible Bold 700: botones, cuerpo en negrita, pestaña activa. */
+  bodyBold: 'AtkinsonHyperlegible_700Bold',
+} as const;
+
 /** Tamaños de texto (px). Nada por debajo de `min`. */
 export const fontSize = {
   title34: 34,
@@ -118,5 +133,41 @@ export const iconSize = {
   xl: 56,
 } as const;
 
-export const theme = { colors, fontSize, lineHeight, spacing, radius, borderWidth, touch, iconSize } as const;
+/**
+ * Estilos de texto de Figma (DOS-53): familia + tamaño + interlineado.
+ * `AppText` los usa como variantes.
+ */
+export const typography = {
+  /** Dosia/Título 34 — Nunito ExtraBold. */
+  title34: { fontFamily: fontFamily.headingExtraBold, fontSize: 34, lineHeight: Math.round(34 * 1.2) },
+  /** Dosia/Título 32 — Nunito ExtraBold. */
+  title32: { fontFamily: fontFamily.headingExtraBold, fontSize: 32, lineHeight: Math.round(32 * 1.2) },
+  /** Dosia/Título 28 — Nunito Bold. */
+  title28: { fontFamily: fontFamily.headingBold, fontSize: 28, lineHeight: Math.round(28 * 1.2) },
+  /** Dosia/Botón 24 — Atkinson Hyperlegible Bold. */
+  button: { fontFamily: fontFamily.bodyBold, fontSize: 24, lineHeight: Math.round(24 * 1.2) },
+  /** Dosia/Cuerpo 22 — Atkinson Hyperlegible Regular. */
+  body: { fontFamily: fontFamily.body, fontSize: 22, lineHeight: Math.round(22 * 1.35) },
+  /** Dosia/Cuerpo 22 Bold — Atkinson Hyperlegible Bold. */
+  bodyBold: { fontFamily: fontFamily.bodyBold, fontSize: 22, lineHeight: Math.round(22 * 1.35) },
+  /** Dosia/Navegación 18 — Atkinson Hyperlegible Regular (mínimo absoluto). */
+  small: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: Math.round(18 * 1.2) },
+  /** Dosia/Navegación 18 Bold — Atkinson Hyperlegible Bold. */
+  smallBold: { fontFamily: fontFamily.bodyBold, fontSize: 18, lineHeight: Math.round(18 * 1.2) },
+} as const;
+
+export type TypographyVariant = keyof typeof typography;
+
+export const theme = {
+  colors,
+  fontFamily,
+  typography,
+  fontSize,
+  lineHeight,
+  spacing,
+  radius,
+  borderWidth,
+  touch,
+  iconSize,
+} as const;
 export type Theme = typeof theme;

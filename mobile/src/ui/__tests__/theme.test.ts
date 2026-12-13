@@ -1,4 +1,4 @@
-import { colors, fontSize, touch } from '../theme';
+import { colors, fontFamily, fontSize, touch, typography } from '../theme';
 
 describe('tokens del Design System', () => {
   it('todos los colores son hex de 6 dígitos', () => {
@@ -23,5 +23,20 @@ describe('tokens del Design System', () => {
 
   it('las áreas táctiles miden al menos 56 dp', () => {
     expect(Math.min(...Object.values(touch))).toBeGreaterThanOrEqual(56);
+  });
+});
+
+describe('tipografía', () => {
+  it('títulos en Nunito y contenido en Atkinson Hyperlegible', () => {
+    expect(typography.title34.fontFamily).toBe(fontFamily.headingExtraBold);
+    expect(typography.title28.fontFamily).toBe(fontFamily.headingBold);
+    expect(typography.body.fontFamily).toBe(fontFamily.body);
+    expect(typography.button).toMatchObject({ fontFamily: fontFamily.bodyBold, fontSize: 24 });
+  });
+
+  it('cada estilo de texto mide al menos 18 px', () => {
+    for (const style of Object.values(typography)) {
+      expect(style.fontSize).toBeGreaterThanOrEqual(18);
+    }
   });
 });

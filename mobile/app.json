@@ -30,6 +30,15 @@
           "microphonePermission": "Dosia usa el micrófono para que puedas preguntar con tu voz.",
           "speechRecognitionPermission": "Dosia convierte tu voz en texto para enviar tu pregunta al asistente."
         }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F6E6E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
       ]
     ],
     "scheme": "dosia"
