@@ -3,3 +3,4 @@ export * from './ScreenContainer';
 export * from './Button';
 export * from './Card';
 export * from './StatusBanner';
+export * from './Logo';
