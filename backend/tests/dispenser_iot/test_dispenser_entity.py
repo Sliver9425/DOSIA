@@ -127,3 +127,14 @@ def test_mark_seen_refreshes_liveness_without_changing_state() -> None:
     assert dispenser.last_seen_at == later
     assert dispenser.state is OperationalState.JAMMED
     assert dispenser.status_at(later + 10 * SECOND) is DispenserStatus.JAMMED
+
+
+def test_cancel_dispensing_only_undoes_an_ongoing_dispense() -> None:
+    dispenser = seen()
+    dispenser.start_dispensing(T0 + 10 * SECOND)
+    dispenser.cancel_dispensing()
+    assert dispenser.state is OperationalState.IDLE
+
+    jammed = seen(state=OperationalState.JAMMED)
+    jammed.cancel_dispensing()  # sin efecto: no estaba dispensando
+    assert jammed.state is OperationalState.JAMMED

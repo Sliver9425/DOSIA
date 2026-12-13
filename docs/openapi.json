@@ -74,6 +74,111 @@
         "title": "CreatePrescriptionRequest",
         "type": "object"
       },
+      "DispenseOrderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "compartment": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si es null, el pastillero elige",
+            "title": "Compartment"
+          },
+          "prescription_id": {
+            "format": "uuid",
+            "title": "Prescription Id",
+            "type": "string"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "description": "Exactamente el valor devuelto por `next-dose` para este medicamento",
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prescription_id",
+          "schedule_id",
+          "scheduled_for"
+        ],
+        "title": "DispenseOrderRequest",
+        "type": "object"
+      },
+      "DispenseOrderResponse": {
+        "properties": {
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "dose_id": {
+            "format": "uuid",
+            "title": "Dose Id",
+            "type": "string"
+          },
+          "pills": {
+            "title": "Pills",
+            "type": "integer"
+          },
+          "prescription_id": {
+            "format": "uuid",
+            "title": "Prescription Id",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DispenseRequestStatus"
+          }
+        },
+        "required": [
+          "dose_id",
+          "device_id",
+          "prescription_id",
+          "schedule_id",
+          "scheduled_for",
+          "pills",
+          "status",
+          "requested_at"
+        ],
+        "title": "DispenseOrderResponse",
+        "type": "object"
+      },
+      "DispenseRequestStatus": {
+        "enum": [
+          "requested",
+          "dispensed",
+          "taken",
+          "jammed",
+          "failed"
+        ],
+        "title": "DispenseRequestStatus",
+        "type": "string"
+      },
       "DispenserCredentialResponse": {
         "properties": {
           "credential": {
@@ -779,6 +884,84 @@
           }
         ],
         "summary": "Generar una credencial nueva",
+        "tags": [
+          "dispensers"
+        ]
+      }
+    },
+    "/api/v1/dispensers/{device_id}/dispense": {
+      "post": {
+        "description": "Envía `DISPENSE_DOSE` al pastillero. Dispensa **un medicamento** por llamada: para una franja con varios, llamar una vez por cada uno. Cuando el paciente retira la pastilla, la toma se registra automáticamente con origen `dispenser`.",
+        "operationId": "request_dispense_api_v1_dispensers__device_id__dispense_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispenseOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenseOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_not_found, planned_dose_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_unavailable, device_not_connected, dispense_already_requested, dose_already_completed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ordenar al pastillero que dispense un medicamento",
         "tags": [
           "dispensers"
         ]

@@ -27,6 +27,10 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     dispenser_errors.InvalidStateTransitionError: 409,
     dispenser_errors.DeviceNotConnectedError: 409,
     dispenser_errors.InvalidDeviceCredentialError: 401,
+    dispenser_errors.PlannedDoseNotFoundError: 404,
+    dispenser_errors.DoseAlreadyCompletedError: 409,
+    dispenser_errors.DispenseAlreadyRequestedError: 409,
+    dispenser_errors.DoseRecordingFailedError: 409,
 }
 
 

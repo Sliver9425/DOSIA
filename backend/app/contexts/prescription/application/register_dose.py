@@ -17,6 +17,7 @@ from app.contexts.prescription.domain.repositories import (
 )
 from app.contexts.prescription.domain.value_objects import (
     ClientEventId,
+    DoseSource,
     DoseStatus,
     PatientId,
     PrescriptionId,
@@ -37,6 +38,7 @@ class RegisterDoseCommand:
     status: DoseStatus
     scheduled_for: datetime
     recorded_at: datetime
+    source: DoseSource = DoseSource.APP
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +73,7 @@ class RegisterDoseUseCase:
             status=command.status,
             scheduled_for=command.scheduled_for,
             recorded_at=command.recorded_at,
+            source=command.source,
         )
 
         # 2. Idempotencia: un reintento no vuelve a validar ni a escribir

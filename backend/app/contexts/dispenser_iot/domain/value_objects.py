@@ -2,8 +2,8 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
-from uuid import UUID
 from typing import NewType
+from uuid import UUID
 
 from app.contexts.dispenser_iot.domain.exceptions import InvalidDeviceDataError
 
@@ -36,6 +36,24 @@ class DispenserStatus(StrEnum):
     JAMMED = "jammed"
     LOW_BATTERY = "low_battery"
     DISCONNECTED = "disconnected"
+
+
+class DispenseRequestStatus(StrEnum):
+    REQUESTED = "requested"  # orden enviada
+    DISPENSED = "dispensed"  # la pastilla está en la bandeja
+    TAKEN = "taken"  # el paciente la retiró
+    JAMMED = "jammed"  # atasco
+    FAILED = "failed"  # no se pudo enviar al dispositivo
+
+
+# Ocupan la franja: JAMMED y FAILED permiten reintentar con una orden nueva
+OPEN_DISPENSE_STATUSES = frozenset(
+    {
+        DispenseRequestStatus.REQUESTED,
+        DispenseRequestStatus.DISPENSED,
+        DispenseRequestStatus.TAKEN,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)

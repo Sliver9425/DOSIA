@@ -2,7 +2,6 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, time
 from uuid import UUID, uuid4
 
-import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 

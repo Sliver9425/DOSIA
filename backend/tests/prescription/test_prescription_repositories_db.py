@@ -17,12 +17,12 @@ from app.contexts.prescription.domain.exceptions import (
     DuplicateClientEventError,
 )
 from app.contexts.prescription.domain.value_objects import (
-    PrescriptionId,
     ClientEventId,
     Dosage,
     DoseStatus,
     MedicationName,
     PatientId,
+    PrescriptionId,
     Weekday,
     parse_timezone,
 )

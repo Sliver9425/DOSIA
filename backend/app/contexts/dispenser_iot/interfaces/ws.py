@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, WebSocket
 from pydantic import ValidationError
 
 from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
+from app.contexts.dispenser_iot.application.dispensing import DispenseTracker
 from app.contexts.dispenser_iot.domain.exceptions import (
     DeviceNotConnectedError,
     InvalidDeviceCredentialError,
@@ -18,6 +19,7 @@ from app.contexts.dispenser_iot.interfaces.dependencies import (
     DeviceAuthenticator,
     get_connection_manager,
     get_device_authenticator,
+    get_dispense_tracker,
     get_process_event_use_case,
 )
 from app.contexts.dispenser_iot.interfaces.ws_messages import parse_device_message, to_event
@@ -34,6 +36,7 @@ router = APIRouter()
 AuthenticatorDep = Annotated[DeviceAuthenticator, Depends(get_device_authenticator)]
 ProcessDep = Annotated[ProcessDeviceEventUseCase, Depends(get_process_event_use_case)]
 ManagerDep = Annotated[WebSocketConnectionManager, Depends(get_connection_manager)]
+TrackerDep = Annotated[DispenseTracker, Depends(get_dispense_tracker)]
 
 
 def extract_credential(websocket: WebSocket) -> str | None:
@@ -58,6 +61,7 @@ async def dispenser_socket(
     authenticate: AuthenticatorDep,
     process: ProcessDep,
     manager: ManagerDep,
+    track: TrackerDep,
 ) -> None:
     credential = extract_credential(websocket)
     try:
@@ -85,11 +89,17 @@ async def dispenser_socket(
                 await websocket.close(code=MESSAGE_TOO_BIG)
                 break
             try:
-                await process.execute(device, to_event(parse_device_message(text)))
+                event = to_event(parse_device_message(text))
+                await process.execute(device, event)
+                await track(device, event)
             except ValidationError:
                 await reply_error(manager, device, "invalid_message", "Invalid message")
             except DomainError as exc:
                 logger.warning("Device %s message rejected: %s", device, exc)
                 await reply_error(manager, device, "rejected", str(exc))
+            except Exception:
+                # Un fallo transitorio (por ejemplo, la BD) no debe desconectar al pastillero
+                logger.exception("Unexpected error handling a message from %s", device)
+                await reply_error(manager, device, "internal_error", "Internal error")
     finally:
         manager.unregister(device, websocket)

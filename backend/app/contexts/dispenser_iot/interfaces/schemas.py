@@ -1,11 +1,16 @@
 from datetime import datetime
 from typing import Self
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.contexts.dispenser_iot.application.registrations import RegistrationResult
-from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
-from app.contexts.dispenser_iot.domain.value_objects import MAX_DISPENSER_NAME_LENGTH
+from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.value_objects import (
+    COMPARTMENT_COUNT,
+    MAX_DISPENSER_NAME_LENGTH,
+    DispenseRequestStatus,
+)
 
 
 class RegisterDispenserRequest(BaseModel):
@@ -41,4 +46,41 @@ class DispenserCredentialResponse(DispenserResponse):
             name=registration.name.value,
             registered_at=registration.registered_at,
             credential=result.credential,
+        )
+
+
+class DispenseOrderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prescription_id: UUID
+    schedule_id: UUID
+    scheduled_for: AwareDatetime = Field(
+        description="Exactamente el valor devuelto por `next-dose` para este medicamento"
+    )
+    compartment: int | None = Field(
+        default=None, ge=1, le=COMPARTMENT_COUNT, description="Si es null, el pastillero elige"
+    )
+
+
+class DispenseOrderResponse(BaseModel):
+    dose_id: UUID
+    device_id: str
+    prescription_id: UUID
+    schedule_id: UUID
+    scheduled_for: datetime
+    pills: int
+    status: DispenseRequestStatus
+    requested_at: datetime
+
+    @classmethod
+    def from_domain(cls, request: DispenseRequest) -> Self:
+        return cls(
+            dose_id=request.id,
+            device_id=request.device_id.value,
+            prescription_id=request.prescription_id,
+            schedule_id=request.schedule_id,
+            scheduled_for=request.scheduled_for,
+            pills=request.pills,
+            status=request.status,
+            requested_at=request.requested_at,
         )

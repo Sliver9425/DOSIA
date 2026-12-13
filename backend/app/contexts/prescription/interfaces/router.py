@@ -2,8 +2,8 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from app.contexts.prescription.application.get_next_dose import GetNextDoseUseCase
 
+from app.contexts.prescription.application.get_next_dose import GetNextDoseUseCase
 from app.contexts.prescription.application.register_dose import (
     RegisterDoseCommand,
     RegisterDoseUseCase,

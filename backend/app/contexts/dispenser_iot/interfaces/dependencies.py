@@ -6,6 +6,10 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
+from app.contexts.dispenser_iot.application.dispensing import (
+    DispenseTracker,
+    RequestDispenseUseCase,
+)
 from app.contexts.dispenser_iot.application.registrations import (
     AuthenticateDeviceUseCase,
     ListDispensersUseCase,
@@ -15,6 +19,9 @@ from app.contexts.dispenser_iot.application.registrations import (
 )
 from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
 from app.contexts.dispenser_iot.domain.ports import DispenserGateway
+from app.contexts.dispenser_iot.infrastructure.dispense_repository import (
+    SqlAlchemyDispenseRequestRepository,
+)
 from app.contexts.dispenser_iot.infrastructure.repositories import (
     SqlAlchemyDispenserRegistrationRepository,
 )
@@ -25,6 +32,7 @@ from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
 from app.core.clock import SystemClock
 from app.core.database import SqlAlchemyUnitOfWork, get_session_factory
 from app.core.deps import ClockDep, SessionDep
+from app.integrations.dispensing import build_dispense_tracker, build_dose_plan
 
 
 @lru_cache
@@ -85,3 +93,21 @@ def get_device_authenticator() -> DeviceAuthenticator:
             return await use_case.execute(device_id, credential)
 
     return authenticate
+
+
+def get_request_dispense_use_case(
+    session: SessionDep, clock: ClockDep, gateway: GatewayDep
+) -> RequestDispenseUseCase:
+    return RequestDispenseUseCase(
+        registrations=SqlAlchemyDispenserRegistrationRepository(session),
+        requests=SqlAlchemyDispenseRequestRepository(session),
+        plan=build_dose_plan(session),
+        states=get_state_store(),
+        gateway=gateway,
+        uow=SqlAlchemyUnitOfWork(session),
+        clock=clock,
+    )
+
+
+def get_dispense_tracker() -> DispenseTracker:
+    return build_dispense_tracker()

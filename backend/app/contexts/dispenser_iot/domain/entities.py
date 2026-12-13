@@ -2,6 +2,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Self
+from uuid import UUID, uuid4
 
 from app.contexts.dispenser_iot.domain.credentials import (
     credential_matches,
@@ -15,8 +16,10 @@ from app.contexts.dispenser_iot.domain.exceptions import (
 )
 from app.contexts.dispenser_iot.domain.value_objects import (
     HEARTBEAT_TIMEOUT,
+    OPEN_DISPENSE_STATUSES,
     BatteryLevel,
     DeviceId,
+    DispenseRequestStatus,
     DispenserName,
     DispenserStatus,
     OperationalState,
@@ -111,6 +114,11 @@ class Dispenser:
         self.state = OperationalState.IDLE
         self._touch(at)
 
+    def cancel_dispensing(self) -> None:
+        """Deshace `start_dispensing` si la orden no llegó a enviarse. Sin efecto si no dispensaba."""
+        if self.state is OperationalState.DISPENSING:
+            self.state = OperationalState.IDLE
+
     def mark_seen(self, at: datetime) -> None:
         """Registra señal de vida (cualquier mensaje recibido) sin cambiar el estado."""
         self._touch(at)    
@@ -183,3 +191,86 @@ class DispenserRegistration:
 
     def __hash__(self) -> int:
         return hash(self.id)
+
+class DispenseRequest:
+    """Orden de dispensar enviada a un pastillero, seguida hasta que se retira la pastilla.
+
+    El dispositivo manda: los eventos tardíos o repetidos se toleran, salvo que `taken` es final.
+    """
+
+    def __init__(
+        self,
+        *,
+        id: UUID,
+        device_id: DeviceId,
+        owner_id: OwnerId,
+        prescription_id: UUID,
+        schedule_id: UUID,
+        scheduled_for: datetime,
+        pills: int,
+        compartment: int | None,
+        requested_at: datetime,
+        status: DispenseRequestStatus = DispenseRequestStatus.REQUESTED,
+        taken_at: datetime | None = None,
+    ) -> None:
+        self.id = id  # es el dose_id que viaja en los mensajes del dispositivo
+        self.device_id = device_id
+        self.owner_id = owner_id
+        self.prescription_id = prescription_id
+        self.schedule_id = schedule_id
+        self.scheduled_for = to_utc(scheduled_for, "scheduled_for")
+        self.pills = pills
+        self.compartment = compartment
+        self.requested_at = to_utc(requested_at, "requested_at")
+        self.status = status
+        self.taken_at = to_utc(taken_at, "taken_at") if taken_at else None
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        device_id: DeviceId,
+        owner_id: OwnerId,
+        prescription_id: UUID,
+        schedule_id: UUID,
+        scheduled_for: datetime,
+        pills: int,
+        compartment: int | None,
+        requested_at: datetime,
+    ) -> Self:
+        return cls(
+            id=uuid4(),
+            device_id=device_id,
+            owner_id=owner_id,
+            prescription_id=prescription_id,
+            schedule_id=schedule_id,
+            scheduled_for=scheduled_for,
+            pills=pills,
+            compartment=compartment,
+            requested_at=requested_at,
+        )
+
+    @property
+    def occupies_slot(self) -> bool:
+        return self.status in OPEN_DISPENSE_STATUSES
+
+    def mark_dispensed(self) -> None:
+        if self.status in {DispenseRequestStatus.REQUESTED, DispenseRequestStatus.JAMMED}:
+            self.status = DispenseRequestStatus.DISPENSED  # JAMMED -> DISPENSED: reintento tras el atasco
+
+    def mark_jammed(self) -> None:
+        if self.status in {DispenseRequestStatus.REQUESTED, DispenseRequestStatus.DISPENSED}:
+            self.status = DispenseRequestStatus.JAMMED
+
+    def mark_failed(self) -> None:
+        if self.status is not DispenseRequestStatus.REQUESTED:
+            raise InvalidStateTransitionError("Only a requested dispense can fail to send")
+        self.status = DispenseRequestStatus.FAILED
+
+    def mark_taken(self, at: datetime) -> bool:
+        """Devuelve True si cambió el estado; False si ya estaba tomada o falló el envío."""
+        if self.status in {DispenseRequestStatus.TAKEN, DispenseRequestStatus.FAILED}:
+            return False
+        self.status = DispenseRequestStatus.TAKEN
+        self.taken_at = to_utc(at, "taken_at")
+        return True
