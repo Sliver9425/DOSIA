@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 
 from app.contexts.prescription.domain.entities import DoseLog, Prescription
@@ -73,6 +74,16 @@ class InMemoryDoseLogRepository:
             ),
             None,
         )
+
+    async def list_logged_slots(
+        self, prescription_ids: Sequence[PrescriptionId], *, since: datetime, until: datetime
+    ) -> set[tuple[PrescriptionId, ScheduleId, datetime]]:
+        wanted = set(prescription_ids)
+        return {
+            (log.prescription_id, log.schedule_id, log.scheduled_for)
+            for log in self.items
+            if log.prescription_id in wanted and since <= log.scheduled_for <= until
+        }
 
     
 class FakeUnitOfWork:

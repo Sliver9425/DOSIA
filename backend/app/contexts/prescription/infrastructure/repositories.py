@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from app.contexts.prescription.domain.exceptions import (
     DuplicateClientEventError,
     PrescriptionNotFoundError,
 )
+from app.contexts.prescription.domain.repositories import LoggedSlot
 from app.contexts.prescription.domain.value_objects import (
     ClientEventId,
     PatientId,
@@ -104,3 +106,21 @@ class SqlAlchemyDoseLogRepository:
         )
         row = (await self._session.execute(statement)).scalar_one_or_none()
         return dose_log_to_domain(row) if row is not None else None
+
+    async def list_logged_slots(
+        self, prescription_ids: Sequence[PrescriptionId], *, since: datetime, until: datetime
+    ) -> set[LoggedSlot]:
+        if not prescription_ids:
+            return set()
+        statement = select(
+            DoseLogRow.prescription_id, DoseLogRow.schedule_id, DoseLogRow.scheduled_for
+        ).where(
+            DoseLogRow.prescription_id.in_(list(prescription_ids)),
+            DoseLogRow.scheduled_for >= since,
+            DoseLogRow.scheduled_for <= until,
+        )
+        rows = (await self._session.execute(statement)).all()
+        return {
+            (PrescriptionId(row.prescription_id), ScheduleId(row.schedule_id), row.scheduled_for)
+            for row in rows
+        }    

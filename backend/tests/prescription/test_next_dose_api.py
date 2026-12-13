@@ -6,24 +6,37 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 
 from app.contexts.prescription.application.get_next_dose import GetNextDoseUseCase
-from app.contexts.prescription.domain.entities import Prescription, Schedule
+from app.contexts.prescription.domain.entities import DoseLog, Prescription, Schedule
 from app.contexts.prescription.domain.value_objects import (
+    ClientEventId,
     Dosage,
+    DoseStatus,
     MedicationName,
     PatientId,
     parse_timezone,
 )
 from app.contexts.prescription.interfaces.dependencies import get_next_dose_use_case
-from tests.prescription.in_memory import FixedClock, InMemoryPrescriptionRepository
+from tests.prescription.in_memory import (
+    FixedClock,
+    InMemoryDoseLogRepository,
+    InMemoryPrescriptionRepository,
+)
 
 TokenFactory = Callable[..., str]
 NOW = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)  # 10:00 en Guayaquil
 
 
-def install(app: FastAPI, prescriptions: list[Prescription]) -> None:
-    use_case = GetNextDoseUseCase(InMemoryPrescriptionRepository(prescriptions), FixedClock(NOW))
+def install(
+    app: FastAPI,
+    prescriptions: list[Prescription],
+    dose_logs: InMemoryDoseLogRepository | None = None,
+) -> None:
+    use_case = GetNextDoseUseCase(
+        InMemoryPrescriptionRepository(prescriptions),
+        dose_logs or InMemoryDoseLogRepository(),
+        FixedClock(NOW),
+    )
     app.dependency_overrides[get_next_dose_use_case] = lambda: use_case
-
 
 def make_prescription(patient_id: UUID) -> Prescription:
     return Prescription.create(
@@ -89,3 +102,30 @@ async def test_caregiver_role_is_rejected(
         headers=bearer(make_token(role="caregiver", sub=str(patient_id))),
     )
     assert response.status_code == 403
+
+
+async def test_registered_slots_are_not_returned_again(
+    fastapi_app: FastAPI, client: AsyncClient, make_token: TokenFactory
+) -> None:
+    patient_id = uuid4()
+    prescription = make_prescription(patient_id)
+    dose_logs = InMemoryDoseLogRepository()
+    await dose_logs.add(
+        DoseLog.register(
+            prescription_id=prescription.id,
+            schedule_id=prescription.schedules[0].id,
+            client_event_id=ClientEventId(uuid4()),
+            status=DoseStatus.TAKEN,
+            scheduled_for=datetime(2026, 12, 5, 13, 0, tzinfo=UTC),
+            recorded_at=NOW,
+        )
+    )
+    install(fastapi_app, [prescription], dose_logs)
+
+    response = await client.get(
+        f"/api/v1/patients/{patient_id}/next-dose",
+        headers=bearer(make_token(sub=str(patient_id))),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["next_dose"]["scheduled_for"] == "2026-12-06T13:00:00Z"

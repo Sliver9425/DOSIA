@@ -204,3 +204,29 @@ async def test_get_for_update_returns_the_aggregate(db_session: AsyncSession) ->
     assert loaded is not None
     assert loaded.schedules == prescription.schedules
     assert await repo.get_for_update(PrescriptionId(uuid4())) is None
+
+
+async def test_list_logged_slots_returns_only_the_requested_window(
+    db_session: AsyncSession,
+) -> None:
+    prescriptions = SqlAlchemyPrescriptionRepository(db_session)
+    mine, other = make_prescription(), make_prescription()
+    await prescriptions.add(mine)
+    await prescriptions.add(other)
+    dose_logs = SqlAlchemyDoseLogRepository(db_session)
+    schedule_id = mine.schedules[0].id
+    next_day = SCHEDULED_FOR + timedelta(days=1)
+    for log in (
+        new_log(mine),  # el inicio de la ventana es inclusivo
+        new_log(mine, scheduled_for=next_day),
+        new_log(mine, scheduled_for=SCHEDULED_FOR + timedelta(days=30)),  # fuera de la ventana
+        new_log(other, scheduled_for=next_day),  # de otra receta
+    ):
+        await dose_logs.add(log)
+
+    slots = await dose_logs.list_logged_slots(
+        [mine.id], since=SCHEDULED_FOR, until=SCHEDULED_FOR + timedelta(days=10)
+    )
+
+    assert slots == {(mine.id, schedule_id, SCHEDULED_FOR), (mine.id, schedule_id, next_day)}
+    assert await dose_logs.list_logged_slots([], since=SCHEDULED_FOR, until=next_day) == set()
