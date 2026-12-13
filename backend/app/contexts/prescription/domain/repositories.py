@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
@@ -9,6 +10,7 @@ from app.contexts.prescription.domain.value_objects import (
     ScheduleId,
 )
 
+LoggedSlot = tuple[PrescriptionId, ScheduleId, datetime]
 
 class PrescriptionRepository(Protocol):
     async def add(self, prescription: Prescription) -> None: ...
@@ -36,3 +38,8 @@ class DoseLogRepository(Protocol):
     async def get_by_slot(
         self, prescription_id: PrescriptionId, schedule_id: ScheduleId, scheduled_for: datetime
     ) -> DoseLog | None: ...
+
+    async def list_logged_slots(
+        self, prescription_ids: Sequence[PrescriptionId], *, since: datetime, until: datetime
+    ) -> set[LoggedSlot]:
+        """Franjas (receta, horario, hora programada) con algún registro entre `since` y `until`."""

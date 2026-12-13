@@ -42,7 +42,9 @@ def get_register_dose_use_case(session: SessionDep, clock: ClockDep) -> Register
 
 
 def get_next_dose_use_case(session: SessionDep, clock: ClockDep) -> GetNextDoseUseCase:
-    return GetNextDoseUseCase(SqlAlchemyPrescriptionRepository(session), clock)
+    return GetNextDoseUseCase(
+        SqlAlchemyPrescriptionRepository(session), SqlAlchemyDoseLogRepository(session), clock
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, time, timedelta, timezone
+from itertools import islice
 from typing import Any
 from uuid import uuid4
 
@@ -6,7 +7,7 @@ import pytest
 
 from app.contexts.prescription.domain.entities import Prescription, Schedule
 from app.contexts.prescription.domain.exceptions import InvalidValueError
-from app.contexts.prescription.domain.next_dose import next_occurrence
+from app.contexts.prescription.domain.next_dose import iter_occurrences, next_occurrence
 from app.contexts.prescription.domain.value_objects import (
     Dosage,
     MedicationName,
@@ -115,3 +116,29 @@ def test_finds_slot_a_full_week_ahead() -> None:
     result = next_occurrence(prescription, datetime(2026, 12, 6, 21, 0, tzinfo=GUAYAQUIL))
     assert result is not None
     assert result.scheduled_for == datetime(2026, 12, 13, 13, 0, tzinfo=UTC)
+
+
+def test_iter_occurrences_yields_slots_in_chronological_order() -> None:
+    morning, evening = Schedule.new(time(8, 0)), Schedule.new(time(20, 0))
+    prescription = make_prescription(schedules=[morning, evening])
+    after = datetime(2026, 12, 4, 10, 0, tzinfo=GUAYAQUIL)
+
+    found = list(islice(iter_occurrences(prescription, after), 3))
+
+    assert [(o.schedule_id, o.scheduled_for) for o in found] == [
+        (evening.id, datetime(2026, 12, 5, 1, 0, tzinfo=UTC)),
+        (morning.id, datetime(2026, 12, 5, 13, 0, tzinfo=UTC)),
+        (evening.id, datetime(2026, 12, 6, 1, 0, tzinfo=UTC)),
+    ]
+
+
+def test_iter_occurrences_respects_the_end_date_and_the_horizon() -> None:
+    after = datetime(2026, 12, 4, 10, 0, tzinfo=GUAYAQUIL)
+    ending = make_prescription(end_date=date(2026, 12, 6))
+    assert [o.scheduled_for for o in iter_occurrences(ending, after)] == [
+        datetime(2026, 12, 5, 13, 0, tzinfo=UTC),
+        datetime(2026, 12, 6, 13, 0, tzinfo=UTC),
+    ]
+    open_ended = make_prescription()
+    # Días 4 (la toma ya pasó), 5 y 6: solo dos tomas dentro de un horizonte de 3 días
+    assert len(list(iter_occurrences(open_ended, after, days=3))) == 2
