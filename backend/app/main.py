@@ -13,6 +13,7 @@ from app.contexts.dispenser_iot.interfaces.ws import router as dispenser_ws_rout
 from app.core.background import run_periodically
 from app.core.config import get_settings
 from app.core.database import get_engine
+from app.integrations.missed_doses import check_missed_doses
 
 
 @asynccontextmanager
@@ -26,6 +27,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
                     purge_old_telemetry,
                     interval_seconds=settings.telemetry_purge_interval_seconds,
                     name="telemetry-purge",
+                )
+            )
+        )
+        tasks.append(
+            asyncio.create_task(
+                run_periodically(
+                    check_missed_doses,
+                    interval_seconds=settings.missed_check_interval_seconds,
+                    name="missed-doses",
                 )
             )
         )

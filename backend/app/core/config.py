@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     background_tasks_enabled: bool = True
     telemetry_retention_days: int = 14
     telemetry_purge_interval_seconds: int = 3600
+    missed_check_interval_seconds: int = 300
 
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)

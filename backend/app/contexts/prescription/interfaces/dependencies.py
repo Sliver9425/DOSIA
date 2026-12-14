@@ -67,6 +67,6 @@ def get_prescription_use_cases(session: SessionDep, clock: ClockDep) -> Prescrip
         get=GetPrescriptionUseCase(repo),
         update=UpdatePrescriptionUseCase(repo, uow),
         deactivate=DeactivatePrescriptionUseCase(repo, uow),
-        add_schedule=AddScheduleUseCase(repo, uow),
+        add_schedule=AddScheduleUseCase(repo, uow, clock),
         remove_schedule=RemoveScheduleUseCase(repo, uow),
     )

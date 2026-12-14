@@ -25,6 +25,77 @@
         "title": "AcceptInvitationRequest",
         "type": "object"
       },
+      "AlertKind": {
+        "enum": [
+          "dose_missed"
+        ],
+        "title": "AlertKind",
+        "type": "string"
+      },
+      "AlertResponse": {
+        "properties": {
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AlertKind"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "kind",
+          "data",
+          "created_at",
+          "acknowledged_at",
+          "acknowledged_by"
+        ],
+        "title": "AlertResponse",
+        "type": "object"
+      },
       "CareLinkResponse": {
         "properties": {
           "caregiver_id": {
@@ -443,7 +514,8 @@
       "DoseSource": {
         "enum": [
           "app",
-          "dispenser"
+          "dispenser",
+          "system"
         ],
         "title": "DoseSource",
         "type": "string"
@@ -626,6 +698,10 @@
       },
       "NextDoseSlotResponse": {
         "properties": {
+          "is_overdue": {
+            "title": "Is Overdue",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/NextDoseItemResponse"
@@ -641,7 +717,8 @@
         },
         "required": [
           "scheduled_for",
-          "items"
+          "items",
+          "is_overdue"
         ],
         "title": "NextDoseSlotResponse",
         "type": "object"
@@ -967,6 +1044,84 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "description": "Un cuidador debe indicar `patient_id` en la consulta.",
+        "operationId": "acknowledge_alert_api_v1_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "alert_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marcar una alerta como atendida (idempotente)",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
     "/api/v1/care-invitations/accept": {
       "post": {
         "description": "Vincula al cuidador con el paciente que generó el código. Tras 5 códigos incorrectos seguidos se bloquea durante 15 minutos (`429 too_many_attempts`).",
@@ -1475,6 +1630,81 @@
         "summary": "Usuario autenticado",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/alerts": {
+      "get": {
+        "description": "Accesible para el paciente y sus cuidadores vinculados.",
+        "operationId": "list_alerts_api_v1_patients__patient_id__alerts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unacknowledged_only",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Unacknowledged Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertResponse"
+                  },
+                  "title": "Response List Alerts Api V1 Patients  Patient Id  Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Alertas del paciente (más recientes primero)",
+        "tags": [
+          "alerts"
         ]
       }
     },

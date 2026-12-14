@@ -60,6 +60,7 @@ class NextDoseItemResponse(BaseModel):
 class NextDoseSlotResponse(BaseModel):
     scheduled_for: datetime  # UTC; usar tal cual al registrar la toma
     items: list[NextDoseItemResponse]
+    is_overdue: bool
 
     @classmethod
     def from_domain(cls, slot: NextDoseSlot) -> Self:
@@ -75,6 +76,7 @@ class NextDoseSlotResponse(BaseModel):
                 )
                 for item in slot.items
             ],
+            is_overdue=slot.is_overdue,
         )
 
 

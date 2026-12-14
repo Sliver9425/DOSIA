@@ -70,6 +70,7 @@ class Prescription:
         schedules: Iterable[Schedule],
         end_date: date | None = None,
         active: bool = True,
+        monitored_since: datetime | None = None,
     ) -> None:
         if end_date is not None and end_date < start_date:
             raise InvalidValueError("end_date cannot be before start_date")
@@ -93,6 +94,9 @@ class Prescription:
         self.start_date = start_date
         self.end_date = end_date
         self.active = active
+        self.monitored_since = (
+            _to_utc(monitored_since, "monitored_since") if monitored_since else None
+        )
         self._schedules = initial
 
     @classmethod
@@ -106,6 +110,7 @@ class Prescription:
         start_date: date,
         schedules: Iterable[Schedule],
         end_date: date | None = None,
+        monitored_since: datetime | None = None,
     ) -> Self:
         return cls(
             id=PrescriptionId(uuid4()),
@@ -116,11 +121,19 @@ class Prescription:
             start_date=start_date,
             end_date=end_date,
             schedules=schedules,
+            monitored_since=monitored_since,
         )
 
     @property
     def schedules(self) -> tuple[Schedule, ...]:
         return tuple(sorted(self._schedules, key=lambda schedule: schedule.dose_time))
+
+    @property
+    def tracking_start(self) -> datetime:
+        """Desde cuándo se vigila el cumplimiento: lo anterior nunca se marca como perdido."""
+        if self.monitored_since is not None:
+            return self.monitored_since
+        return datetime.combine(self.start_date, time.min, tzinfo=self.timezone).astimezone(UTC)
 
     def add_schedule(self, schedule: Schedule) -> None:
         if len(self._schedules) >= MAX_SCHEDULES_PER_PRESCRIPTION:

@@ -6,6 +6,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
+from app.contexts.alerts.infrastructure import models as alerts_models  # noqa: F401
 from app.contexts.caregiving.infrastructure import models as caregiving_models  # noqa: F401
 from app.contexts.dispenser_iot.infrastructure import models as dispenser_models  # noqa: F401
 from app.contexts.prescription.infrastructure import models  # noqa: F401

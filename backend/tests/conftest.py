@@ -17,6 +17,7 @@ os.environ["SUPABASE_JWT_SECRET"] = "test-secret-test-secret-test-secret-1234"
 os.environ["SUPABASE_JWT_AUDIENCE"] = "authenticated"
 os.environ["CORS_ORIGINS"] = '["http://localhost:5173","http://localhost:8081"]'
 os.environ["BACKGROUND_TASKS_ENABLED"] = "false"
+os.environ["MISSED_CHECK_INTERVAL_SECONDS"] = "3600"
 
 TEST_SECRET = os.environ["SUPABASE_JWT_SECRET"]
 

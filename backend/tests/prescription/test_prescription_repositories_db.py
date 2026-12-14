@@ -230,3 +230,42 @@ async def test_list_logged_slots_returns_only_the_requested_window(
 
     assert slots == {(mine.id, schedule_id, SCHEDULED_FOR), (mine.id, schedule_id, next_day)}
     assert await dose_logs.list_logged_slots([], since=SCHEDULED_FOR, until=next_day) == set()
+
+
+async def test_monitored_since_active_listing_and_system_source_roundtrip(
+    db_session: AsyncSession,
+) -> None:
+    from app.contexts.prescription.domain.value_objects import DoseSource
+
+    repo = SqlAlchemyPrescriptionRepository(db_session)
+    since = datetime(2026, 12, 4, 10, 0, tzinfo=UTC)
+    prescription = Prescription.create(
+        patient_id=PatientId(uuid4()),
+        medication=MedicationName("Losartán 50 mg"),
+        dosage=Dosage(pills=1),
+        timezone=parse_timezone("America/Guayaquil"),
+        start_date=date(2026, 12, 1),
+        schedules=[Schedule.new(time(8, 0))],
+        monitored_since=since,
+    )
+    await repo.add(prescription)
+
+    loaded = await repo.get(prescription.id)
+    assert loaded is not None
+    assert loaded.monitored_since == since
+    assert prescription.id in {p.id for p in await repo.list_active()}
+
+    dose_logs = SqlAlchemyDoseLogRepository(db_session)
+    missed = DoseLog.register(
+        prescription_id=prescription.id,
+        schedule_id=prescription.schedules[0].id,
+        client_event_id=ClientEventId(uuid4()),
+        status=DoseStatus.MISSED,
+        scheduled_for=SCHEDULED_FOR,
+        recorded_at=SCHEDULED_FOR + timedelta(hours=3),
+        source=DoseSource.SYSTEM,
+    )
+    await dose_logs.add(missed)
+    stored = await dose_logs.get_by_client_event_id(missed.client_event_id)
+    assert stored is not None
+    assert stored.source is DoseSource.SYSTEM

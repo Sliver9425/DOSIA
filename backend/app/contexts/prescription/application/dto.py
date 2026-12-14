@@ -19,3 +19,4 @@ class NextDoseSlot:
 
     scheduled_for: datetime
     items: tuple[NextDoseItem, ...]
+    is_overdue: bool = False
