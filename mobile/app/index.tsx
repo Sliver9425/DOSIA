@@ -11,5 +11,11 @@ export default function Index() {
   if (status === 'signedIn') return <Redirect href="/hoy" />;
 
   // "Comenzar" abre las pestañas; si no hay sesión, su layout lleva primero a /login.
-  return <WelcomeScreen onStart={() => router.push('/hoy')} onCaregiver={() => router.push('/cuidador')} />;
+  return (
+    <WelcomeScreen
+      onStart={() => router.push('/hoy')}
+      onCaregiver={() => router.push('/cuidador')}
+      onOpenDesignSystem={__DEV__ ? () => router.push('/dev/design-system') : undefined}
+    />
+  );
 }

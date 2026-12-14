@@ -32,3 +32,17 @@ describe('WelcomeScreen (Inicio)', () => {
     });
   });
 });
+
+describe('enlace al Design System', () => {
+  it('solo aparece si se pasa onOpenDesignSystem', async () => {
+    const onOpen = jest.fn();
+    await render(<WelcomeScreen onStart={() => {}} onOpenDesignSystem={onOpen} />);
+    fireEvent.press(screen.getByRole('link', { name: 'Ver Design System (solo desarrollo)' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('no aparece en producción', async () => {
+    await render(<WelcomeScreen onStart={() => {}} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+});

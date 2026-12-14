@@ -60,6 +60,12 @@ mobile/
 | DOS-38 Hoy, Pastillero y Cola Offline         | Dev 2 | `app/(tabs)/hoy.tsx`, `app/(tabs)/pastillero.tsx`, `src/features/today`, `src/features/dispenser`, `src/features/offline-queue` |
 | DOS-39 Asistente, Auth e Integración API      | Dev 3 | `app/(tabs)/ask.tsx`, `app/login.tsx`, `src/features/assistant`, `src/features/auth`, `src/services`                            |
 
+## Design System
+
+Guía completa en [`docs/design-system.md`](../docs/design-system.md). En desarrollo, Inicio muestra el enlace
+"Ver Design System (solo desarrollo)" con todos los componentes (ruta `/dev/design-system`).
+Auditoría de accesibilidad: [`docs/accesibilidad-wcag-mobile.md`](../docs/accesibilidad-wcag-mobile.md).
+
 ## Git
 
 - Rama por tarea o épica: `feature/DOS-X-descripcion` → Pull Request → merge a `main`.
