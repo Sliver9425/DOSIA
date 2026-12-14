@@ -68,8 +68,8 @@ def make_ctx(existing: list[Prescription] | None = None) -> Ctx:
         get=GetPrescriptionUseCase(repo),
         update=UpdatePrescriptionUseCase(repo, uow),
         deactivate=DeactivatePrescriptionUseCase(repo, uow),
-        add_schedule=AddScheduleUseCase(repo, uow),
         remove_schedule=RemoveScheduleUseCase(repo, uow),
+        add_schedule=AddScheduleUseCase(repo, uow, FixedClock(NOW)),
     )
 
 
@@ -215,6 +215,7 @@ async def test_add_schedule_commits_on_success_and_not_on_conflict() -> None:
         AddScheduleCommand(patient, prescription.id, ScheduleInput(time(12, 0), EVERY_DAY))
     )
     assert len(added.schedules) == 2
+    assert added.monitored_since == NOW
     assert ctx.uow.commits == 1
 
     with pytest.raises(ScheduleConflictError):

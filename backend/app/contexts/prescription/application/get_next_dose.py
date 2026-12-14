@@ -7,7 +7,7 @@ from app.contexts.prescription.domain.repositories import (
     DoseLogRepository,
     PrescriptionRepository,
 )
-from app.contexts.prescription.domain.value_objects import PatientId
+from app.contexts.prescription.domain.value_objects import DOSE_GRACE_WINDOW, PatientId
 from app.core.clock import Clock
 
 # Días hacia delante en los que se busca la siguiente franja libre (puede haber varias ya registradas)
@@ -27,20 +27,21 @@ class GetNextDoseUseCase:
 
     async def execute(self, patient_id: PatientId) -> NextDoseSlot | None:
         now = self._clock.now()
+        since = now - DOSE_GRACE_WINDOW  # una toma atrasada se sigue ofreciendo durante la gracia
         prescriptions = await self._prescriptions.list_active_for_patient(patient_id)
         if not prescriptions:
             return None
 
-        # Una sola consulta para todas las recetas; el margen extra cubre el último día local
         logged = await self._dose_logs.list_logged_slots(
             [prescription.id for prescription in prescriptions],
-            since=now,
+            since=since,
             until=now + timedelta(days=SEARCH_HORIZON_DAYS + 2),
         )
 
         upcoming: list[tuple[DoseOccurrence, Prescription]] = []
         for prescription in prescriptions:
-            for occurrence in iter_occurrences(prescription, now, days=SEARCH_HORIZON_DAYS):
+            floor = max(since, prescription.tracking_start)
+            for occurrence in iter_occurrences(prescription, floor, days=SEARCH_HORIZON_DAYS):
                 slot = (occurrence.prescription_id, occurrence.schedule_id, occurrence.scheduled_for)
                 if slot not in logged:
                     upcoming.append((occurrence, prescription))
@@ -63,4 +64,4 @@ class GetNextDoseUseCase:
             ),
             key=lambda item: item.medication,
         )
-        return NextDoseSlot(scheduled_for=earliest, items=tuple(items))
+        return NextDoseSlot(scheduled_for=earliest, items=tuple(items), is_overdue=earliest < now)

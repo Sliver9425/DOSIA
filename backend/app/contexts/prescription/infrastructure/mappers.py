@@ -55,6 +55,7 @@ def prescription_to_row(prescription: Prescription) -> PrescriptionRow:
         start_date=prescription.start_date,
         end_date=prescription.end_date,
         active=prescription.active,
+        monitored_since=prescription.monitored_since,
         schedules=[schedule_to_row(s, prescription.id) for s in prescription.schedules],
     )
 
@@ -70,6 +71,7 @@ def prescription_to_domain(row: PrescriptionRow) -> Prescription:
         end_date=row.end_date,
         schedules=[schedule_to_domain(s) for s in row.schedules],
         active=row.active,
+        monitored_since=row.monitored_since,
     )
 
 
@@ -83,6 +85,7 @@ def apply_prescription(row: PrescriptionRow, prescription: Prescription) -> None
     row.start_date = prescription.start_date
     row.end_date = prescription.end_date
     row.active = prescription.active
+    row.monitored_since = prescription.monitored_since
 
     existing = {schedule.id: schedule for schedule in row.schedules}
     wanted = {schedule.id: schedule for schedule in prescription.schedules}

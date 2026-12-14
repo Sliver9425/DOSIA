@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import UTC, date, datetime, time
 from typing import Any
 from uuid import uuid4
 
@@ -58,3 +58,9 @@ def test_schedule_count_is_capped() -> None:
     prescription = make_prescription(schedules=hourly_schedules(MAX_SCHEDULES_PER_PRESCRIPTION))
     with pytest.raises(BusinessRuleViolationError):
         prescription.add_schedule(Schedule.new(time(22, 0)))
+
+
+def test_tracking_start_defaults_to_the_start_date_and_can_be_overridden() -> None:
+    assert make_prescription().tracking_start == datetime(2026, 12, 1, 5, 0, tzinfo=UTC)  # 00:00 local
+    since = datetime(2026, 12, 4, 20, 0, tzinfo=UTC)
+    assert make_prescription(monitored_since=since).tracking_start == since

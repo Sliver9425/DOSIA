@@ -65,7 +65,7 @@ def env(fastapi_app: FastAPI, make_token: TokenFactory) -> Env:
         get=GetPrescriptionUseCase(repo),
         update=UpdatePrescriptionUseCase(repo, uow),
         deactivate=DeactivatePrescriptionUseCase(repo, uow),
-        add_schedule=AddScheduleUseCase(repo, uow),
+        add_schedule=AddScheduleUseCase(repo, uow, clock),
         remove_schedule=RemoveScheduleUseCase(repo, uow),
     )
     fastapi_app.dependency_overrides[get_prescription_use_cases] = lambda: use_cases

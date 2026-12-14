@@ -23,7 +23,7 @@ from tests.prescription.in_memory import (
 )
 
 TokenFactory = Callable[..., str]
-NOW = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)  # 10:00 en Guayaquil
+NOW = datetime(2026, 12, 4, 16, 0, tzinfo=UTC)
 
 
 def install(
@@ -37,6 +37,7 @@ def install(
         FixedClock(NOW),
     )
     app.dependency_overrides[get_next_dose_use_case] = lambda: use_case
+
 
 def make_prescription(patient_id: UUID) -> Prescription:
     return Prescription.create(
@@ -66,6 +67,7 @@ async def test_returns_the_next_slot(
     next_dose = response.json()["next_dose"]
     assert next_dose["scheduled_for"] == "2026-12-05T13:00:00Z"
     assert next_dose["items"][0]["medication"] == "Losartán 50 mg"
+    assert next_dose["is_overdue"] is False  # 10:00 en Guayaquil
 
 
 async def test_returns_null_when_nothing_is_pending(

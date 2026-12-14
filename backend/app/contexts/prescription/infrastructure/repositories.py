@@ -73,6 +73,15 @@ class SqlAlchemyPrescriptionRepository:
         apply_prescription(row, prescription)
         await self._session.flush()
 
+    async def list_active(self) -> list[Prescription]:
+        statement = (
+            select(PrescriptionRow)
+            .where(PrescriptionRow.active.is_(True))
+            .execution_options(populate_existing=True)
+        )
+        result = await self._session.execute(statement)
+        return [prescription_to_domain(row) for row in result.scalars()]
+
 class SqlAlchemyDoseLogRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session

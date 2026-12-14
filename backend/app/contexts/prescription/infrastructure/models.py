@@ -48,6 +48,7 @@ class PrescriptionRow(Base):
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
     active: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    monitored_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -65,7 +66,9 @@ class DoseLogRow(Base):
             "prescription_id", "schedule_id", "scheduled_for", name="uq_dose_logs_slot"
         ),
         CheckConstraint("status IN ('taken', 'skipped', 'missed')", name="ck_dose_logs_status"),
-        CheckConstraint("source IN ('app', 'dispenser')", name="ck_dose_logs_source"),
+        CheckConstraint(
+            "source IN ('app', 'dispenser', 'system')", name="ck_dose_logs_source"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)

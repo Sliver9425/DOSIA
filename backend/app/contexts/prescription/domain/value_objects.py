@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import IntEnum, StrEnum
 from typing import NewType
 from uuid import UUID
@@ -14,7 +15,8 @@ ClientEventId = NewType("ClientEventId", UUID)
 
 MAX_PILLS_PER_DOSE = 5  # ajustable según el hardware del pastillero
 MAX_SCHEDULES_PER_PRESCRIPTION = 12
-
+DOSE_GRACE_WINDOW = timedelta(hours=2)  # se puede tomar hasta 2 h tarde; después se da por perdida
+MISSED_LOOKBACK = timedelta(hours=48)  # hasta dónde se revisan las perdidas tras una caída
 
 class Weekday(IntEnum):
     """Mismos valores que date.weekday() de Python: lunes=0 ... domingo=6."""
@@ -40,6 +42,7 @@ class DoseStatus(StrEnum):
 class DoseSource(StrEnum):
     APP = "app"
     DISPENSER = "dispenser"
+    SYSTEM = "system"
 
 
 @dataclass(frozen=True, slots=True)

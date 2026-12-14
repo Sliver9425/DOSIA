@@ -3,6 +3,7 @@ import re
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.contexts.alerts.domain import exceptions as alerts_errors
 from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
@@ -38,6 +39,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     caregiving_errors.AlreadyLinkedError: 409,
     caregiving_errors.CareLimitReachedError: 409,
     caregiving_errors.TooManyAttemptsError: 429,
+    alerts_errors.AlertNotFoundError: 404,
 }
 
 

@@ -28,6 +28,9 @@ class PrescriptionRepository(Protocol):
     async def save(self, prescription: Prescription) -> None:
         """Lanza DuplicateScheduleError si se violan las restricciones de unicidad de horarios."""
 
+    async def list_active(self) -> list[Prescription]:
+        """Todas las recetas activas, de todos los pacientes (lo usa la tarea de tomas perdidas)."""
+
 
 class DoseLogRepository(Protocol):
     async def add(self, dose_log: DoseLog) -> None:

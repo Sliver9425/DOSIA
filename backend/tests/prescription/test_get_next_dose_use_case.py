@@ -74,7 +74,7 @@ async def test_returns_earliest_slot_across_prescriptions() -> None:
     evening = make_prescription(patient, "Metformina 850 mg", time(20, 0), pills=2)
     use_case = GetNextDoseUseCase(
         InMemoryPrescriptionRepository([morning, evening]),InMemoryDoseLogRepository(),
-        FixedClock(datetime(2026, 12, 4, 15, 0, tzinfo=UTC)),  # 10:00 en Guayaquil
+        FixedClock(datetime(2026, 12, 4, 16, 0, tzinfo=UTC)),  # 10:00 en Guayaquil
     )
     slot = await use_case.execute(patient)
     assert slot is not None
@@ -185,3 +185,52 @@ async def test_returns_none_when_every_remaining_slot_is_registered() -> None:
     )
 
     assert await use_case.execute(patient) is None
+
+
+async def test_an_overdue_slot_within_the_grace_window_is_returned_and_flagged() -> None:
+    patient = PatientId(uuid4())
+    prescription = make_prescription(patient, "Losartán 50 mg", time(8, 0))
+    use_case = GetNextDoseUseCase(
+        InMemoryPrescriptionRepository([prescription]),
+        InMemoryDoseLogRepository(),
+        FixedClock(datetime(2026, 12, 4, 14, 0, tzinfo=UTC)),  # 09:00 local: 1 h de retraso
+    )
+    slot = await use_case.execute(patient)
+    assert slot is not None
+    assert slot.scheduled_for == datetime(2026, 12, 4, 13, 0, tzinfo=UTC)
+    assert slot.is_overdue is True
+
+
+async def test_slots_beyond_the_grace_window_are_not_offered() -> None:
+    patient = PatientId(uuid4())
+    prescription = make_prescription(patient, "Losartán 50 mg", time(8, 0))
+    use_case = GetNextDoseUseCase(
+        InMemoryPrescriptionRepository([prescription]),
+        InMemoryDoseLogRepository(),
+        FixedClock(datetime(2026, 12, 4, 16, 0, tzinfo=UTC)),  # 11:00 local: 3 h de retraso
+    )
+    slot = await use_case.execute(patient)
+    assert slot is not None
+    assert slot.scheduled_for == datetime(2026, 12, 5, 13, 0, tzinfo=UTC)
+    assert slot.is_overdue is False
+
+
+async def test_slots_before_monitoring_started_are_not_overdue() -> None:
+    patient = PatientId(uuid4())
+    prescription = Prescription.create(
+        patient_id=patient,
+        medication=MedicationName("Losartán 50 mg"),
+        dosage=Dosage(pills=1),
+        timezone=parse_timezone("America/Guayaquil"),
+        start_date=date(2026, 12, 4),
+        schedules=[Schedule.new(time(8, 0))],
+        monitored_since=datetime(2026, 12, 4, 13, 30, tzinfo=UTC),  # creada después de las 08:00
+    )
+    use_case = GetNextDoseUseCase(
+        InMemoryPrescriptionRepository([prescription]),
+        InMemoryDoseLogRepository(),
+        FixedClock(datetime(2026, 12, 4, 14, 0, tzinfo=UTC)),
+    )
+    slot = await use_case.execute(patient)
+    assert slot is not None
+    assert slot.scheduled_for == datetime(2026, 12, 5, 13, 0, tzinfo=UTC)

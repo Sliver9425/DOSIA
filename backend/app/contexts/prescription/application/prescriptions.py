@@ -105,6 +105,7 @@ class CreatePrescriptionUseCase:
             start_date=command.start_date or self._clock.now().astimezone(zone).date(),
             end_date=command.end_date,
             schedules=[Schedule.new(s.dose_time, s.days) for s in command.schedules],
+            monitored_since=self._clock.now(),
         )
         await self._prescriptions.add(prescription)
         await self._uow.commit()
@@ -173,15 +174,17 @@ class DeactivatePrescriptionUseCase:
 
 
 class AddScheduleUseCase:
-    def __init__(self, prescriptions: PrescriptionRepository, uow: UnitOfWork) -> None:
+    def __init__(self, prescriptions: PrescriptionRepository, uow: UnitOfWork, clock: Clock) -> None:
         self._prescriptions = prescriptions
         self._uow = uow
+        self._clock = clock
 
     async def execute(self, command: AddScheduleCommand) -> Prescription:
         prescription = await _load_owned(
             self._prescriptions, command.prescription_id, command.patient_id, for_update=True
         )
         prescription.add_schedule(Schedule.new(command.schedule.dose_time, command.schedule.days))
+        prescription.monitored_since = self._clock.now()
         await self._prescriptions.save(prescription)
         await self._uow.commit()
         return prescription

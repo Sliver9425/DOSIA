@@ -44,6 +44,9 @@ class InMemoryPrescriptionRepository:
     async def list_for_patient(self, patient_id: PatientId) -> list[Prescription]:
         return [p for p in self._items if p.patient_id == patient_id]
 
+    async def list_active(self) -> list[Prescription]:
+        return [p for p in self._items if p.active]
+
 
 class InMemoryDoseLogRepository:
     def __init__(self) -> None:
