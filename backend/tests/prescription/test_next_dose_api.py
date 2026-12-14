@@ -129,3 +129,38 @@ async def test_registered_slots_are_not_returned_again(
 
     assert response.status_code == 200
     assert response.json()["next_dose"]["scheduled_for"] == "2026-12-06T13:00:00Z"
+
+
+async def test_a_linked_caregiver_can_read_the_next_dose(
+    fastapi_app: FastAPI, client: AsyncClient, make_token: TokenFactory
+) -> None:
+    from app.contexts.caregiving.domain.entities import CareLink
+    from app.contexts.caregiving.domain.value_objects import (
+        CaregiverId,
+        DisplayName,
+    )
+    from app.contexts.caregiving.domain.value_objects import PatientId as CarePatientId
+    from app.integrations.access import get_care_links
+    from tests.caregiving.in_memory import InMemoryCareLinkRepository
+
+    patient_id, caregiver_id = uuid4(), uuid4()
+    install(fastapi_app, [make_prescription(patient_id)])
+    links = InMemoryCareLinkRepository()
+    links.items.append(
+        CareLink.create(
+            patient_id=CarePatientId(patient_id),
+            caregiver_id=CaregiverId(caregiver_id),
+            patient_name=DisplayName("Abuela"),
+            caregiver_name=DisplayName("María"),
+            now=NOW,
+        )
+    )
+    fastapi_app.dependency_overrides[get_care_links] = lambda: links
+
+    response = await client.get(
+        f"/api/v1/patients/{patient_id}/next-dose",
+        headers=bearer(make_token(role="caregiver", sub=str(caregiver_id))),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["next_dose"] is not None

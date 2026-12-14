@@ -1,6 +1,89 @@
 {
   "components": {
     "schemas": {
+      "AcceptInvitationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "caregiver_name": {
+            "description": "Nombre con el que el paciente verá al cuidador, ej. \"María\"",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Caregiver Name",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 32,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "caregiver_name"
+        ],
+        "title": "AcceptInvitationRequest",
+        "type": "object"
+      },
+      "CareLinkResponse": {
+        "properties": {
+          "caregiver_id": {
+            "format": "uuid",
+            "title": "Caregiver Id",
+            "type": "string"
+          },
+          "caregiver_name": {
+            "title": "Caregiver Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "link_id": {
+            "format": "uuid",
+            "title": "Link Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_id",
+          "patient_id",
+          "patient_name",
+          "caregiver_id",
+          "caregiver_name",
+          "created_at"
+        ],
+        "title": "CareLinkResponse",
+        "type": "object"
+      },
+      "CreateInvitationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "patient_name": {
+            "description": "Nombre con el que el cuidador verá al paciente, ej. \"Abuela Rosa\"",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Patient Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_name"
+        ],
+        "title": "CreateInvitationRequest",
+        "type": "object"
+      },
       "CreatePrescriptionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -416,6 +499,38 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InvitationResponse": {
+        "properties": {
+          "code": {
+            "description": "Código para el cuidador. Se muestra UNA sola vez",
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "invitation_id": {
+            "format": "uuid",
+            "title": "Invitation Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitation_id",
+          "patient_id",
+          "code",
+          "expires_at"
+        ],
+        "title": "InvitationResponse",
         "type": "object"
       },
       "MeResponse": {
@@ -852,6 +967,164 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/care-invitations/accept": {
+      "post": {
+        "description": "Vincula al cuidador con el paciente que generó el código. Tras 5 códigos incorrectos seguidos se bloquea durante 15 minutos (`429 too_many_attempts`).",
+        "operationId": "accept_invitation_api_v1_care_invitations_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_invitation"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "already_linked, care_limit_reached"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "too_many_attempts"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Aceptar una invitación con su código",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/caregivers/me/patients": {
+      "get": {
+        "operationId": "list_my_patients_api_v1_caregivers_me_patients_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CareLinkResponse"
+                  },
+                  "title": "Response List My Patients Api V1 Caregivers Me Patients Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pacientes a los que el cuidador tiene acceso",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/caregivers/me/patients/{patient_id}": {
+      "delete": {
+        "operationId": "leave_patient_api_v1_caregivers_me_patients__patient_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "care_link_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dejar de cuidar a un paciente",
+        "tags": [
+          "care"
+        ]
+      }
+    },
     "/api/v1/dispensers/{device_id}": {
       "delete": {
         "description": "Invalida su credencial y corta la conexión abierta.",
@@ -864,6 +1137,25 @@
             "schema": {
               "title": "Device Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],
@@ -905,7 +1197,7 @@
     },
     "/api/v1/dispensers/{device_id}/credential/rotate": {
       "post": {
-        "description": "Invalida la credencial anterior y corta la conexión abierta del pastillero. La nueva credencial solo se muestra en esta respuesta.",
+        "description": "Invalida la credencial anterior y corta la conexión abierta del pastillero. La nueva credencial solo se muestra en esta respuesta. Un cuidador vinculado debe indicar `patient_id` en la consulta.",
         "operationId": "rotate_credential_api_v1_dispensers__device_id__credential_rotate_post",
         "parameters": [
           {
@@ -915,6 +1207,25 @@
             "schema": {
               "title": "Device Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],
@@ -973,6 +1284,25 @@
             "schema": {
               "title": "Device Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],
@@ -1052,6 +1382,25 @@
               "title": "Device Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
+            }
           }
         ],
         "responses": {
@@ -1126,6 +1475,188 @@
         "summary": "Usuario autenticado",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/care-invitations": {
+      "post": {
+        "description": "Genera un código de un solo uso, válido 24 horas, que el paciente entrega al cuidador. **El código solo se muestra en esta respuesta.**",
+        "operationId": "create_invitation_api_v1_patients__patient_id__care_invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "care_limit_reached"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Invitar a un cuidador",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/caregivers": {
+      "get": {
+        "operationId": "list_caregivers_api_v1_patients__patient_id__caregivers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CareLinkResponse"
+                  },
+                  "title": "Response List Caregivers Api V1 Patients  Patient Id  Caregivers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cuidadores con acceso a los datos del paciente",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/caregivers/{caregiver_id}": {
+      "delete": {
+        "operationId": "revoke_caregiver_api_v1_patients__patient_id__caregivers__caregiver_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "caregiver_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Caregiver Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "care_link_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revocar el acceso de un cuidador",
+        "tags": [
+          "care"
         ]
       }
     },
@@ -1250,7 +1781,7 @@
     },
     "/api/v1/patients/{patient_id}/next-dose": {
       "get": {
-        "description": "Devuelve la franja más cercana con todos los medicamentos que se toman a esa hora, o `next_dose: null` si no hay tomas pendientes.",
+        "description": "Devuelve la franja libre más cercana con todos los medicamentos que se toman a esa hora, o `next_dose: null` si no hay tomas pendientes. Accesible para el paciente y para sus cuidadores vinculados.",
         "operationId": "get_next_dose_api_v1_patients__patient_id__next_dose_get",
         "parameters": [
           {
@@ -1276,7 +1807,7 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Solo el propio paciente puede consultarla"
+            "description": "Sin acceso a los datos de ese paciente"
           },
           "422": {
             "content": {
@@ -1441,6 +1972,25 @@
               "title": "Prescription Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
+            }
           }
         ],
         "responses": {
@@ -1496,6 +2046,25 @@
               "format": "uuid",
               "title": "Prescription Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],
@@ -1565,6 +2134,25 @@
               "title": "Prescription Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
+            }
           }
         ],
         "responses": {
@@ -1612,7 +2200,7 @@
     },
     "/api/v1/prescriptions/{prescription_id}/dose-logs": {
       "post": {
-        "description": "Reintentar con el mismo `client_event_id` y los mismos datos devuelve 200 con el registro original. Pensado para la sincronización offline.",
+        "description": "Reintentar con el mismo `client_event_id` y los mismos datos devuelve 200 con el registro original. Pensado para la sincronización offline. Un cuidador vinculado debe indicar `patient_id` en la consulta.",
         "operationId": "register_dose_api_v1_prescriptions__prescription_id__dose_logs_post",
         "parameters": [
           {
@@ -1623,6 +2211,25 @@
               "format": "uuid",
               "title": "Prescription Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],
@@ -1712,6 +2319,25 @@
               "title": "Prescription Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
+            }
           }
         ],
         "requestBody": {
@@ -1799,6 +2425,25 @@
               "format": "uuid",
               "title": "Schedule Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obligatorio para cuidadores: paciente en cuyo nombre se actúa",
+              "title": "Patient Id"
             }
           }
         ],

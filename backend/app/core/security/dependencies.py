@@ -74,6 +74,7 @@ def require_roles(*allowed: Role) -> Callable[..., Awaitable[AuthenticatedUser]]
 
 
 PatientUser = Annotated[AuthenticatedUser, Depends(require_roles(Role.PATIENT))]
+CaregiverUser = Annotated[AuthenticatedUser, Depends(require_roles(Role.CAREGIVER))]
 
 
 def ensure_own_patient(patient_id: UUID, user: AuthenticatedUser) -> None:

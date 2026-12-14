@@ -100,5 +100,37 @@ async def test_another_patient_cannot_read_the_status(client: AsyncClient, env: 
 
 async def test_caregiver_role_is_rejected(client: AsyncClient, env: Env) -> None:
     token = env.make_token(role="caregiver", sub=str(env.owner_id))
-    response = await client.get(env.url, headers={"Authorization": f"Bearer {token}"})
+    response = await client.get(
+        f"{env.url}?patient_id={env.owner_id}", headers={"Authorization": f"Bearer {token}"}
+    )
     assert response.status_code == 403
+
+
+async def test_a_linked_caregiver_reads_the_status_on_behalf_of_the_patient(
+    fastapi_app: FastAPI, client: AsyncClient, env: Env
+) -> None:
+    from app.contexts.caregiving.domain.entities import CareLink
+    from app.contexts.caregiving.domain.value_objects import CaregiverId, DisplayName, PatientId
+    from app.integrations.access import get_care_links
+    from tests.caregiving.in_memory import InMemoryCareLinkRepository
+
+    caregiver_id = uuid4()
+    links = InMemoryCareLinkRepository()
+    links.items.append(
+        CareLink.create(
+            patient_id=PatientId(env.owner_id),
+            caregiver_id=CaregiverId(caregiver_id),
+            patient_name=DisplayName("Abuela"),
+            caregiver_name=DisplayName("María"),
+            now=T0,
+        )
+    )
+    fastapi_app.dependency_overrides[get_care_links] = lambda: links
+    headers = {"Authorization": f"Bearer {env.make_token(role='caregiver', sub=str(caregiver_id))}"}
+
+    allowed = await client.get(f"{env.url}?patient_id={env.owner_id}", headers=headers)
+    assert allowed.status_code == 200
+    assert allowed.json()["battery_percent"] == 80
+
+    without_patient = await client.get(env.url, headers=headers)
+    assert without_patient.status_code == 422

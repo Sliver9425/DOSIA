@@ -86,7 +86,10 @@ async def test_caregiver_cannot_register_doses(
     client: AsyncClient, env: Env, make_token: TokenFactory
 ) -> None:
     headers = {"Authorization": f"Bearer {make_token(role='caregiver')}"}
-    response = await client.post(env.url, json=env.payload(), headers=headers)
+    # Un cuidador debe indicar el paciente; sin vínculo con él, recibe 403
+    response = await client.post(
+        f"{env.url}?patient_id={uuid4()}", json=env.payload(), headers=headers
+    )
     assert response.status_code == 403
 
 
