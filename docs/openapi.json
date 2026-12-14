@@ -233,6 +233,78 @@
         "title": "DispenserResponse",
         "type": "object"
       },
+      "DispenserStatus": {
+        "description": "Estado efectivo (LED). Verde=idle, azul=dispensing, rojo=jammed,\namarillo=low_battery, gris=disconnected.",
+        "enum": [
+          "idle",
+          "dispensing",
+          "jammed",
+          "low_battery",
+          "disconnected"
+        ],
+        "title": "DispenserStatus",
+        "type": "string"
+      },
+      "DispenserStatusResponse": {
+        "properties": {
+          "battery_days_remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Días de autonomía estimados. null si aún no hay datos suficientes",
+            "title": "Battery Days Remaining"
+          },
+          "battery_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Percent"
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DispenserStatus"
+          }
+        },
+        "required": [
+          "device_id",
+          "name",
+          "status",
+          "battery_percent",
+          "battery_days_remaining",
+          "last_seen_at"
+        ],
+        "title": "DispenserStatusResponse",
+        "type": "object"
+      },
       "DoseLogResponse": {
         "properties": {
           "client_event_id": {
@@ -962,6 +1034,64 @@
           }
         ],
         "summary": "Ordenar al pastillero que dispense un medicamento",
+        "tags": [
+          "dispensers"
+        ]
+      }
+    },
+    "/api/v1/dispensers/{device_id}/status": {
+      "get": {
+        "description": "`status`: idle, dispensing, jammed, low_battery o disconnected. `battery_days_remaining` es null mientras no haya datos suficientes.",
+        "operationId": "get_dispenser_status_api_v1_dispensers__device_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenserStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "dispenser_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Estado del pastillero y batería en días",
         "tags": [
           "dispensers"
         ]

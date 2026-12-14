@@ -5,11 +5,13 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.contexts.dispenser_iot.application.registrations import RegistrationResult
+from app.contexts.dispenser_iot.application.status import DispenserStatusView
 from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
 from app.contexts.dispenser_iot.domain.value_objects import (
     COMPARTMENT_COUNT,
     MAX_DISPENSER_NAME_LENGTH,
     DispenseRequestStatus,
+    DispenserStatus,
 )
 
 
@@ -83,4 +85,26 @@ class DispenseOrderResponse(BaseModel):
             pills=request.pills,
             status=request.status,
             requested_at=request.requested_at,
+        )
+
+
+class DispenserStatusResponse(BaseModel):
+    device_id: str
+    name: str
+    status: DispenserStatus
+    battery_percent: int | None
+    battery_days_remaining: float | None = Field(
+        description="Días de autonomía estimados. null si aún no hay datos suficientes"
+    )
+    last_seen_at: datetime | None
+
+    @classmethod
+    def from_view(cls, view: DispenserStatusView) -> Self:
+        return cls(
+            device_id=view.device_id.value,
+            name=view.name,
+            status=view.status,
+            battery_percent=view.battery_percent,
+            battery_days_remaining=view.battery_days_remaining,
+            last_seen_at=view.last_seen_at,
         )
