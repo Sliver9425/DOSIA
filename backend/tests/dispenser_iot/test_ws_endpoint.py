@@ -13,10 +13,12 @@ from starlette.websockets import WebSocketDisconnect
 from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
 from app.contexts.dispenser_iot.application.dispensing import TrackDispenseUseCase
 from app.contexts.dispenser_iot.application.registrations import AuthenticateDeviceUseCase
+from app.contexts.dispenser_iot.application.telemetry import TelemetrySampler
 from app.contexts.dispenser_iot.domain.entities import (
     Dispenser,
     DispenseRequest,
     DispenserRegistration,
+    TelemetryReading,
 )
 from app.contexts.dispenser_iot.domain.value_objects import (
     BatteryLevel,
@@ -28,6 +30,7 @@ from app.contexts.dispenser_iot.domain.value_objects import (
     OperationalState,
     OwnerId,
 )
+from app.contexts.dispenser_iot.infrastructure.handshake_limiter import HandshakeRateLimiter
 from app.contexts.dispenser_iot.infrastructure.state_store import InMemoryDispenserStateStore
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
     REPLACED_CLOSE_CODE,
@@ -37,7 +40,9 @@ from app.contexts.dispenser_iot.interfaces.dependencies import (
     get_connection_manager,
     get_device_authenticator,
     get_dispense_tracker,
+    get_handshake_limiter,
     get_process_event_use_case,
+    get_telemetry_sampler,
 )
 from app.contexts.dispenser_iot.interfaces.ws import MAX_MESSAGE_BYTES
 from tests.dispenser_iot.fakes import (
@@ -60,6 +65,7 @@ class WsEnv:
     manager: WebSocketConnectionManager
     requests: InMemoryDispenseRequestRepository
     recorder: FakeRecorder
+    stored: list[TelemetryReading]
 
     @property
     def path(self) -> str:
@@ -102,16 +108,27 @@ def ws_env(fastapi_app: FastAPI) -> Iterator[WsEnv]:
     manager = WebSocketConnectionManager(clock)
     requests = InMemoryDispenseRequestRepository()
     recorder = FakeRecorder()
+    stored: list[TelemetryReading] = []
+
+    async def store(reading: TelemetryReading) -> None:
+        stored.append(reading)
+
     authenticate = AuthenticateDeviceUseCase(registrations)
     process = ProcessDeviceEventUseCase(states, clock)
     tracker = TrackDispenseUseCase(requests, recorder, FakeUnitOfWork(), clock)
+    sampler = TelemetrySampler(store, clock)
+    limiter = HandshakeRateLimiter(clock, max_failures=3)
 
     fastapi_app.dependency_overrides[get_device_authenticator] = lambda: authenticate.execute
     fastapi_app.dependency_overrides[get_process_event_use_case] = lambda: process
     fastapi_app.dependency_overrides[get_connection_manager] = lambda: manager
     fastapi_app.dependency_overrides[get_dispense_tracker] = lambda: tracker.execute
+    fastapi_app.dependency_overrides[get_telemetry_sampler] = lambda: sampler
+    fastapi_app.dependency_overrides[get_handshake_limiter] = lambda: limiter
     with TestClient(fastapi_app) as client:
-        yield WsEnv(client, registration.id.value, credential, states, manager, requests, recorder)
+        yield WsEnv(
+            client, registration.id.value, credential, states, manager, requests, recorder, stored
+        )
 def test_rejects_missing_wrong_and_unknown_credentials(ws_env: WsEnv) -> None:
     attempts = (
         ws_env.path,
@@ -250,3 +267,29 @@ def test_dispense_progress_is_tracked_and_the_taken_dose_is_recorded(ws_env: WsE
 
     assert request.status is DispenseRequestStatus.TAKEN
     assert [recorded for recorded, _ in ws_env.recorder.recorded] == [request]
+
+
+def test_heartbeats_are_sampled_before_being_stored(ws_env: WsEnv) -> None:
+    with ws_env.client.websocket_connect(ws_env.url) as ws:
+        ws.send_json(heartbeat(battery=80))
+        ws.send_json(heartbeat(battery=79))  # dentro del intervalo: no se guarda
+        ws.send_json(heartbeat(battery=78, state="jammed"))  # cambio de estado: se guarda
+        sync(ws)
+
+    assert [(r.battery.percent, r.state) for r in ws_env.stored] == [
+        (80, OperationalState.IDLE),
+        (78, OperationalState.JAMMED),
+    ]
+
+
+def test_repeated_failed_handshakes_are_rate_limited(ws_env: WsEnv) -> None:
+    for _ in range(3):
+        with pytest.raises(WebSocketDisconnect), ws_env.client.websocket_connect(
+            f"{ws_env.path}?token=dsk_incorrecta"
+        ):
+            pass
+
+    # Con la credencial correcta, pero la IP ya está bloqueada
+    with pytest.raises(WebSocketDisconnect), ws_env.client.websocket_connect(ws_env.url):
+        pass
+    assert not ws_env.manager.is_connected(DeviceId(ws_env.device_id))

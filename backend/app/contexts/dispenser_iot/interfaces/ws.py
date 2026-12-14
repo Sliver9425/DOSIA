@@ -7,11 +7,13 @@ from pydantic import ValidationError
 
 from app.contexts.dispenser_iot.application.device_events import ProcessDeviceEventUseCase
 from app.contexts.dispenser_iot.application.dispensing import DispenseTracker
+from app.contexts.dispenser_iot.application.telemetry import TelemetrySampler
 from app.contexts.dispenser_iot.domain.exceptions import (
     DeviceNotConnectedError,
     InvalidDeviceCredentialError,
 )
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId
+from app.contexts.dispenser_iot.infrastructure.handshake_limiter import HandshakeRateLimiter
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
     WebSocketConnectionManager,
 )
@@ -20,7 +22,9 @@ from app.contexts.dispenser_iot.interfaces.dependencies import (
     get_connection_manager,
     get_device_authenticator,
     get_dispense_tracker,
+    get_handshake_limiter,
     get_process_event_use_case,
+    get_telemetry_sampler,
 )
 from app.contexts.dispenser_iot.interfaces.ws_messages import parse_device_message, to_event
 from app.core.errors import DomainError
@@ -37,6 +41,8 @@ AuthenticatorDep = Annotated[DeviceAuthenticator, Depends(get_device_authenticat
 ProcessDep = Annotated[ProcessDeviceEventUseCase, Depends(get_process_event_use_case)]
 ManagerDep = Annotated[WebSocketConnectionManager, Depends(get_connection_manager)]
 TrackerDep = Annotated[DispenseTracker, Depends(get_dispense_tracker)]
+SamplerDep = Annotated[TelemetrySampler, Depends(get_telemetry_sampler)]
+LimiterDep = Annotated[HandshakeRateLimiter, Depends(get_handshake_limiter)]
 
 
 def extract_credential(websocket: WebSocket) -> str | None:
@@ -62,13 +68,22 @@ async def dispenser_socket(
     process: ProcessDep,
     manager: ManagerDep,
     track: TrackerDep,
+    sampler: SamplerDep,
+    limiter: LimiterDep,
 ) -> None:
+    client_key = websocket.client.host if websocket.client else "unknown"
+    if limiter.is_blocked(client_key):
+        # Sin tocar la BD: se responde igual que un rechazo normal
+        await websocket.close(code=POLICY_VIOLATION)
+        return
+
     credential = extract_credential(websocket)
     try:
         if credential is None:
             raise InvalidDeviceCredentialError("Missing credential")
         registration = await authenticate(device_id, credential)
     except InvalidDeviceCredentialError:
+        limiter.record_failure(client_key)
         # Antes de aceptar: el handshake se rechaza sin revelar el motivo
         await websocket.close(code=POLICY_VIOLATION)
         return
@@ -92,6 +107,7 @@ async def dispenser_socket(
                 event = to_event(parse_device_message(text))
                 await process.execute(device, event)
                 await track(device, event)
+                await sampler.on_event(device, event)
             except ValidationError:
                 await reply_error(manager, device, "invalid_message", "Invalid message")
             except DomainError as exc:

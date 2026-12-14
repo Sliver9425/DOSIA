@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -7,14 +8,31 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import health
 from app.api.errors import register_exception_handlers
 from app.api.v1.router import api_router
+from app.contexts.dispenser_iot.interfaces.jobs import purge_old_telemetry
 from app.contexts.dispenser_iot.interfaces.ws import router as dispenser_ws_router
+from app.core.background import run_periodically
 from app.core.config import get_settings
 from app.core.database import get_engine
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    tasks: list[asyncio.Task[None]] = []
+    if settings.background_tasks_enabled:
+        tasks.append(
+            asyncio.create_task(
+                run_periodically(
+                    purge_old_telemetry,
+                    interval_seconds=settings.telemetry_purge_interval_seconds,
+                    name="telemetry-purge",
+                )
+            )
+        )
     yield
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
     await get_engine().dispose()
 
 

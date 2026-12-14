@@ -17,15 +17,24 @@ from app.contexts.dispenser_iot.application.registrations import (
     RevokeDispenserUseCase,
     RotateCredentialUseCase,
 )
-from app.contexts.dispenser_iot.domain.entities import DispenserRegistration
+from app.contexts.dispenser_iot.application.status import GetDispenserStatusUseCase
+from app.contexts.dispenser_iot.application.telemetry import (
+    RecordTelemetryUseCase,
+    TelemetrySampler,
+)
+from app.contexts.dispenser_iot.domain.entities import DispenserRegistration, TelemetryReading
 from app.contexts.dispenser_iot.domain.ports import DispenserGateway
 from app.contexts.dispenser_iot.infrastructure.dispense_repository import (
     SqlAlchemyDispenseRequestRepository,
 )
+from app.contexts.dispenser_iot.infrastructure.handshake_limiter import HandshakeRateLimiter
 from app.contexts.dispenser_iot.infrastructure.repositories import (
     SqlAlchemyDispenserRegistrationRepository,
 )
 from app.contexts.dispenser_iot.infrastructure.state_store import InMemoryDispenserStateStore
+from app.contexts.dispenser_iot.infrastructure.telemetry_repository import (
+    SqlAlchemyTelemetryRepository,
+)
 from app.contexts.dispenser_iot.infrastructure.websocket_manager import (
     WebSocketConnectionManager,
 )
@@ -111,3 +120,32 @@ def get_request_dispense_use_case(
 
 def get_dispense_tracker() -> DispenseTracker:
     return build_dispense_tracker()
+
+
+@lru_cache
+def get_telemetry_sampler() -> TelemetrySampler:
+    """Una instancia por proceso: recuerda la última lectura guardada de cada pastillero."""
+
+    async def store(reading: TelemetryReading) -> None:
+        async with get_session_factory()() as session:
+            await RecordTelemetryUseCase(
+                SqlAlchemyTelemetryRepository(session), SqlAlchemyUnitOfWork(session)
+            ).execute(reading)
+
+    return TelemetrySampler(store, SystemClock())
+
+
+@lru_cache
+def get_handshake_limiter() -> HandshakeRateLimiter:
+    return HandshakeRateLimiter(SystemClock())
+
+
+def get_dispenser_status_use_case(
+    session: SessionDep, clock: ClockDep
+) -> GetDispenserStatusUseCase:
+    return GetDispenserStatusUseCase(
+        SqlAlchemyDispenserRegistrationRepository(session),
+        get_state_store(),
+        SqlAlchemyTelemetryRepository(session),
+        clock,
+    )

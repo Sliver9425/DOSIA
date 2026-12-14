@@ -7,9 +7,11 @@ from app.contexts.dispenser_iot.application.dispensing import (
     RequestDispenseCommand,
     RequestDispenseUseCase,
 )
+from app.contexts.dispenser_iot.application.status import GetDispenserStatusUseCase
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, OwnerId
 from app.contexts.dispenser_iot.interfaces.dependencies import (
     DispenserUseCases,
+    get_dispenser_status_use_case,
     get_dispenser_use_cases,
     get_request_dispense_use_case,
 )
@@ -18,6 +20,7 @@ from app.contexts.dispenser_iot.interfaces.schemas import (
     DispenseOrderResponse,
     DispenserCredentialResponse,
     DispenserResponse,
+    DispenserStatusResponse,
     RegisterDispenserRequest,
 )
 from app.core.schemas import ErrorResponse
@@ -131,3 +134,23 @@ async def request_dispense(
         )
     )
     return DispenseOrderResponse.from_domain(request)
+
+
+StatusDep = Annotated[GetDispenserStatusUseCase, Depends(get_dispenser_status_use_case)]
+
+
+@dispensers_router.get(
+    "/{device_id}/status",
+    response_model=DispenserStatusResponse,
+    summary="Estado del pastillero y batería en días",
+    description=(
+        "`status`: idle, dispensing, jammed, low_battery o disconnected. "
+        "`battery_days_remaining` es null mientras no haya datos suficientes."
+    ),
+    responses=NOT_FOUND,
+)
+async def get_dispenser_status(
+    device_id: str, user: PatientUser, use_case: StatusDep
+) -> DispenserStatusResponse:
+    view = await use_case.execute(OwnerId(user.user_id), DeviceId(device_id))
+    return DispenserStatusResponse.from_view(view)

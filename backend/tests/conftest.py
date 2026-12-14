@@ -14,6 +14,7 @@ os.environ["SUPABASE_URL"] = "https://test.supabase.co"
 os.environ["SUPABASE_JWT_SECRET"] = "test-secret-test-secret-test-secret-1234"
 os.environ["SUPABASE_JWT_AUDIENCE"] = "authenticated"
 os.environ["CORS_ORIGINS"] = '["http://localhost:5173","http://localhost:8081"]'
+os.environ["BACKGROUND_TASKS_ENABLED"] = "false"
 
 TEST_SECRET = os.environ["SUPABASE_JWT_SECRET"]
 
