@@ -8,6 +8,12 @@ import { AppText } from './AppText';
 export const TAB_ICON_SIZE = 30;
 
 /**
+ * Tope de escalado de las etiquetas (DOS-50): con letra al 200 % "Pastillero" no cabe en un
+ * tercio de la pantalla y se cortaba. Hasta 1.5× crece normal; si aún no cabe, se ajusta sin bajar de 18 px.
+ */
+export const TAB_LABEL_MAX_SCALE = 1.5;
+
+/**
  * Barra inferior de pestañas (DOS-47), según el componente "Barra de pestañas" de Figma:
  * - Fondo blanco con borde superior de 2 px #E3E9E7.
  * - Icono + etiqueta en cada pestaña (18 px).
@@ -46,7 +52,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             style={({ pressed }) => [styles.item, focused && styles.itemActive, pressed && styles.pressed]}
           >
             {options.tabBarIcon?.({ focused, color, size: TAB_ICON_SIZE })}
-            <AppText variant={focused ? 'smallBold' : 'small'} color={color} align="center" numberOfLines={1}>
+            <AppText
+              variant={focused ? 'smallBold' : 'small'}
+              color={color}
+              align="center"
+              numberOfLines={1}
+              maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {label}
             </AppText>
           </Pressable>

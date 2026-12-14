@@ -21,7 +21,10 @@ export const colors = {
   text: '#16263A',
   /** `acento`: toma actual, aviso sin internet, mitad derecha de la cápsula. Decorativo: no usar como color de texto. */
   accent: '#F2A541',
-  /** `alerta`: solo interacciones peligrosas y dosis omitidas. */
+  /**
+   * `alerta`: solo interacciones peligrosas y dosis omitidas.
+   * Para bordes e iconos. No usar como color de texto (4.38:1 sobre blanco): el texto va en `dangerText`.
+   */
   danger: '#D64545',
   /** `fondo`: fondo general de las pantallas. */
   background: '#F4F7F6',
