@@ -2,7 +2,11 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.entities import (
+    DispenseRequest,
+    DispenserRegistration,
+    TelemetryReading,
+)
 from app.contexts.dispenser_iot.domain.value_objects import DeviceId, OwnerId
 
 
@@ -33,3 +37,14 @@ class DispenseRequestRepository(Protocol):
     ) -> DispenseRequest | None: ...
 
     async def save(self, request: DispenseRequest) -> None: ...
+
+
+class TelemetryRepository(Protocol):
+    async def add(self, reading: TelemetryReading) -> None:
+        """Idempotente: una lectura con el mismo dispositivo e instante se ignora."""
+
+    async def list_since(self, device_id: DeviceId, since: datetime) -> list[TelemetryReading]:
+        """Lecturas desde `since`, de la más antigua a la más reciente."""
+
+    async def purge_before(self, cutoff: datetime) -> int:
+        """Borra las lecturas anteriores a `cutoff` y devuelve cuántas."""

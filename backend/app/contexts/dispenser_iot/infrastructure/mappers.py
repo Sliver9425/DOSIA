@@ -1,11 +1,21 @@
-from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.entities import (
+    DispenseRequest,
+    DispenserRegistration,
+    TelemetryReading,
+)
 from app.contexts.dispenser_iot.domain.value_objects import (
+    BatteryLevel,
     DeviceId,
     DispenseRequestStatus,
     DispenserName,
+    OperationalState,
     OwnerId,
 )
-from app.contexts.dispenser_iot.infrastructure.models import DispenseRequestRow, DispenserRow
+from app.contexts.dispenser_iot.infrastructure.models import (
+    DispenseRequestRow,
+    DispenserRow,
+    TelemetrySampleRow,
+)
 
 
 def registration_to_row(registration: DispenserRegistration) -> DispenserRow:
@@ -71,3 +81,12 @@ def request_to_domain(row: DispenseRequestRow) -> DispenseRequest:
 def apply_request(row: DispenseRequestRow, request: DispenseRequest) -> None:
     row.status = request.status.value
     row.taken_at = request.taken_at
+
+
+def sample_to_domain(row: TelemetrySampleRow) -> TelemetryReading:
+    return TelemetryReading(
+        device_id=DeviceId(row.device_id),
+        battery=BatteryLevel(row.battery_percent),
+        state=OperationalState(row.state),
+        recorded_at=row.recorded_at,
+    )

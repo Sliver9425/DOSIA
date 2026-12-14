@@ -2,7 +2,11 @@ import asyncio
 from datetime import UTC, datetime
 from uuid import UUID
 
-from app.contexts.dispenser_iot.domain.entities import DispenseRequest, DispenserRegistration
+from app.contexts.dispenser_iot.domain.entities import (
+    DispenseRequest,
+    DispenserRegistration,
+    TelemetryReading,
+)
 from app.contexts.dispenser_iot.domain.exceptions import (
     DeviceAlreadyRegisteredError,
     DeviceNotConnectedError,
@@ -180,3 +184,35 @@ class FakeRecorder:
         if self.error is not None:
             raise self.error
         self.recorded.append((request, taken_at))
+
+
+class MutableClock:
+    """Reloj que el test puede adelantar."""
+
+    def __init__(self, instant: datetime) -> None:
+        self.instant = instant
+
+    def now(self) -> datetime:
+        return self.instant
+
+
+class InMemoryTelemetryRepository:
+    def __init__(self) -> None:
+        self.items: list[TelemetryReading] = []
+
+    async def add(self, reading: TelemetryReading) -> None:
+        if any(
+            r.device_id == reading.device_id and r.recorded_at == reading.recorded_at
+            for r in self.items
+        ):
+            return
+        self.items.append(reading)
+
+    async def list_since(self, device_id: DeviceId, since: datetime) -> list[TelemetryReading]:
+        found = [r for r in self.items if r.device_id == device_id and r.recorded_at >= since]
+        return sorted(found, key=lambda reading: reading.recorded_at)
+
+    async def purge_before(self, cutoff: datetime) -> int:
+        before = len(self.items)
+        self.items = [r for r in self.items if r.recorded_at >= cutoff]
+        return before - len(self.items)

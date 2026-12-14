@@ -57,3 +57,24 @@ class DispenseRequestRow(Base):
     status: Mapped[str] = mapped_column(String(16))
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TelemetrySampleRow(Base):
+    __tablename__ = "telemetry_samples"
+    __table_args__ = (
+        CheckConstraint(
+            "battery_percent BETWEEN 0 AND 100", name="ck_telemetry_samples_battery"
+        ),
+        CheckConstraint(
+            "state IN ('idle', 'dispensing', 'jammed')", name="ck_telemetry_samples_state"
+        ),
+    )
+
+    device_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("dispensers.device_id", ondelete="CASCADE"), primary_key=True
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), primary_key=True, index=True
+    )
+    battery_percent: Mapped[int] = mapped_column(SmallInteger)
+    state: Mapped[str] = mapped_column(String(16))
