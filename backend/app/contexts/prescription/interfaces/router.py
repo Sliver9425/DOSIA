@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Response, status
 
 from app.contexts.prescription.application.get_next_dose import GetNextDoseUseCase
 from app.contexts.prescription.application.register_dose import (
@@ -26,11 +26,10 @@ from app.contexts.prescription.interfaces.schemas import (
     RegisterDoseRequest,
 )
 from app.core.schemas import ErrorResponse
-from app.core.security import AuthenticatedUser, Role, require_roles
+from app.integrations.access import ActingPatient, PathPatient
 
 router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
 
-PatientUser = Annotated[AuthenticatedUser, Depends(require_roles(Role.PATIENT))]
 RegisterDoseDep = Annotated[RegisterDoseUseCase, Depends(get_register_dose_use_case)]
 
 
@@ -41,7 +40,8 @@ RegisterDoseDep = Annotated[RegisterDoseUseCase, Depends(get_register_dose_use_c
     summary="Registrar una toma (idempotente)",
     description=(
         "Reintentar con el mismo `client_event_id` y los mismos datos devuelve 200 con el "
-        "registro original. Pensado para la sincronización offline."
+        "registro original. Pensado para la sincronización offline. Un cuidador vinculado "
+        "debe indicar `patient_id` en la consulta."
     ),
     responses={
         200: {"model": DoseLogResponse, "description": "Reintento idempotente"},
@@ -55,13 +55,13 @@ RegisterDoseDep = Annotated[RegisterDoseUseCase, Depends(get_register_dose_use_c
 async def register_dose(
     prescription_id: UUID,
     body: RegisterDoseRequest,
-    user: PatientUser,
+    patient_id: ActingPatient,
     use_case: RegisterDoseDep,
     response: Response,
 ) -> DoseLogResponse:
     result = await use_case.execute(
         RegisterDoseCommand(
-            patient_id=PatientId(user.user_id),
+            patient_id=PatientId(patient_id),
             prescription_id=PrescriptionId(prescription_id),
             schedule_id=ScheduleId(body.schedule_id),
             client_event_id=ClientEventId(body.client_event_id),
@@ -85,15 +85,12 @@ patients_router = APIRouter(prefix="/patients", tags=["patients"])
     response_model=NextDoseResponse,
     summary="Próxima toma del paciente",
     description=(
-        "Devuelve la franja más cercana con todos los medicamentos que se toman a esa hora, "
-        "o `next_dose: null` si no hay tomas pendientes."
+        "Devuelve la franja libre más cercana con todos los medicamentos que se toman a esa "
+        "hora, o `next_dose: null` si no hay tomas pendientes. Accesible para el paciente y "
+        "para sus cuidadores vinculados."
     ),
-    responses={403: {"description": "Solo el propio paciente puede consultarla"}},
+    responses={403: {"description": "Sin acceso a los datos de ese paciente"}},
 )
-async def get_next_dose(
-    patient_id: UUID, user: PatientUser, use_case: NextDoseDep
-) -> NextDoseResponse:
-    if patient_id != user.user_id:
-        raise HTTPException(status_code=403, detail="Cannot access another patient's data")
+async def get_next_dose(patient_id: PathPatient, use_case: NextDoseDep) -> NextDoseResponse:
     slot = await use_case.execute(PatientId(patient_id))
     return NextDoseResponse(next_dose=NextDoseSlotResponse.from_domain(slot) if slot else None)

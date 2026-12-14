@@ -3,6 +3,7 @@ import re
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.core.errors import DomainError
@@ -31,6 +32,12 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     dispenser_errors.DoseAlreadyCompletedError: 409,
     dispenser_errors.DispenseAlreadyRequestedError: 409,
     dispenser_errors.DoseRecordingFailedError: 409,
+    caregiving_errors.InvalidCareDataError: 422,
+    caregiving_errors.InvalidInvitationError: 404,
+    caregiving_errors.CareLinkNotFoundError: 404,
+    caregiving_errors.AlreadyLinkedError: 409,
+    caregiving_errors.CareLimitReachedError: 409,
+    caregiving_errors.TooManyAttemptsError: 429,
 }
 
 

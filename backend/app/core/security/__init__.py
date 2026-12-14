@@ -1,4 +1,5 @@
 from app.core.security.dependencies import (
+    CaregiverUser,
     CurrentUser,
     PatientUser,
     ensure_own_patient,
@@ -9,6 +10,7 @@ from app.core.security.models import AuthenticatedUser, Role
 
 __all__ = [
     "AuthenticatedUser",
+    "CaregiverUser",
     "CurrentUser",
     "PatientUser",
     "Role",

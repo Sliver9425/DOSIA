@@ -116,7 +116,9 @@ async def test_dispense_is_accepted_and_the_command_is_sent(client: AsyncClient,
 async def test_caregiver_role_is_rejected(client: AsyncClient, env: Env) -> None:
     token = env.make_token(role="caregiver", sub=str(env.owner_id))
     response = await client.post(
-        env.url, json=env.payload(), headers={"Authorization": f"Bearer {token}"}
+        f"{env.url}?patient_id={env.owner_id}",
+        json=env.payload(),
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
 

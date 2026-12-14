@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.contexts.prescription.application.prescriptions import (
     AddScheduleCommand,
@@ -22,12 +22,11 @@ from app.contexts.prescription.interfaces.schemas import (
     UpdatePrescriptionRequest,
 )
 from app.core.schemas import ErrorResponse
-from app.core.security import AuthenticatedUser, Role, require_roles
+from app.integrations.access import ActingPatient, PathPatient
 
 prescriptions_router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
 patient_prescriptions_router = APIRouter(prefix="/patients", tags=["prescriptions"])
 
-PatientUser = Annotated[AuthenticatedUser, Depends(require_roles(Role.PATIENT))]
 UseCasesDep = Annotated[PrescriptionUseCases, Depends(get_prescription_use_cases)]
 
 ERRORS = {
@@ -37,11 +36,6 @@ ERRORS = {
         "description": "schedule_conflict, business_rule_violation",
     },
 }
-
-
-def ensure_own_patient(patient_id: UUID, user: AuthenticatedUser) -> None:
-    if patient_id != user.user_id:
-        raise HTTPException(status_code=403, detail="Cannot access another patient's data")
 
 
 def to_schedule_input(schedule: ScheduleRequest) -> ScheduleInput:
@@ -56,9 +50,8 @@ def to_schedule_input(schedule: ScheduleRequest) -> ScheduleInput:
     responses={409: ERRORS[409]},
 )
 async def create_prescription(
-    patient_id: UUID, body: CreatePrescriptionRequest, user: PatientUser, use_cases: UseCasesDep
+    patient_id: PathPatient, body: CreatePrescriptionRequest, use_cases: UseCasesDep
 ) -> PrescriptionResponse:
-    ensure_own_patient(patient_id, user)
     prescription = await use_cases.create.execute(
         CreatePrescriptionCommand(
             patient_id=PatientId(patient_id),
@@ -80,9 +73,8 @@ async def create_prescription(
     summary="Listar las recetas del paciente",
 )
 async def list_prescriptions(
-    patient_id: UUID, user: PatientUser, use_cases: UseCasesDep, active_only: bool = True
+    patient_id: PathPatient, use_cases: UseCasesDep, active_only: bool = True
 ) -> list[PrescriptionResponse]:
-    ensure_own_patient(patient_id, user)
     prescriptions = await use_cases.list_all.execute(
         PatientId(patient_id), active_only=active_only
     )
@@ -96,11 +88,9 @@ async def list_prescriptions(
     responses={404: ERRORS[404]},
 )
 async def get_prescription(
-    prescription_id: UUID, user: PatientUser, use_cases: UseCasesDep
+    prescription_id: UUID, patient_id: ActingPatient, use_cases: UseCasesDep
 ) -> PrescriptionResponse:
-    prescription = await use_cases.get.execute(
-        PatientId(user.user_id), PrescriptionId(prescription_id)
-    )
+    prescription = await use_cases.get.execute(PatientId(patient_id), PrescriptionId(prescription_id))
     return PrescriptionResponse.from_domain(prescription)
 
 
@@ -113,13 +103,13 @@ async def get_prescription(
 async def update_prescription(
     prescription_id: UUID,
     body: UpdatePrescriptionRequest,
-    user: PatientUser,
+    patient_id: ActingPatient,
     use_cases: UseCasesDep,
 ) -> PrescriptionResponse:
     sent = body.model_fields_set
     prescription = await use_cases.update.execute(
         UpdatePrescriptionCommand(
-            patient_id=PatientId(user.user_id),
+            patient_id=PatientId(patient_id),
             prescription_id=PrescriptionId(prescription_id),
             medication_name=body.medication_name,
             pills=body.pills,
@@ -139,10 +129,10 @@ async def update_prescription(
     responses={404: ERRORS[404]},
 )
 async def deactivate_prescription(
-    prescription_id: UUID, user: PatientUser, use_cases: UseCasesDep
+    prescription_id: UUID, patient_id: ActingPatient, use_cases: UseCasesDep
 ) -> PrescriptionResponse:
     prescription = await use_cases.deactivate.execute(
-        PatientId(user.user_id), PrescriptionId(prescription_id)
+        PatientId(patient_id), PrescriptionId(prescription_id)
     )
     return PrescriptionResponse.from_domain(prescription)
 
@@ -155,11 +145,14 @@ async def deactivate_prescription(
     responses=ERRORS,
 )
 async def add_schedule(
-    prescription_id: UUID, body: ScheduleRequest, user: PatientUser, use_cases: UseCasesDep
+    prescription_id: UUID,
+    body: ScheduleRequest,
+    patient_id: ActingPatient,
+    use_cases: UseCasesDep,
 ) -> PrescriptionResponse:
     prescription = await use_cases.add_schedule.execute(
         AddScheduleCommand(
-            patient_id=PatientId(user.user_id),
+            patient_id=PatientId(patient_id),
             prescription_id=PrescriptionId(prescription_id),
             schedule=to_schedule_input(body),
         )
@@ -174,11 +167,14 @@ async def add_schedule(
     responses=ERRORS,
 )
 async def remove_schedule(
-    prescription_id: UUID, schedule_id: UUID, user: PatientUser, use_cases: UseCasesDep
+    prescription_id: UUID,
+    schedule_id: UUID,
+    patient_id: ActingPatient,
+    use_cases: UseCasesDep,
 ) -> PrescriptionResponse:
     prescription = await use_cases.remove_schedule.execute(
         RemoveScheduleCommand(
-            patient_id=PatientId(user.user_id),
+            patient_id=PatientId(patient_id),
             prescription_id=PrescriptionId(prescription_id),
             schedule_id=ScheduleId(schedule_id),
         )
