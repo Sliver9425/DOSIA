@@ -1,18 +1,21 @@
-import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
 
 import { useAuth } from '@/features/auth/AuthProvider';
-import { palette } from '@/ui/palette';
+import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 
+// Inicio (DOS-48). Stack Inicio → Tabs: con la sesión ya iniciada se entra directo a las pestañas.
 export default function Index() {
+  const router = useRouter();
   const { status } = useAuth();
 
-  if (status === 'signedOut') return <Redirect href="/login" />;
-  // Hasta que exista la navegación con pestañas (DOS-47), la sesión iniciada entra a Preguntar.
-  if (status === 'signedIn') return <Redirect href="/ask" />;
+  if (status === 'signedIn') return <Redirect href="/hoy" />;
+
+  // "Comenzar" abre las pestañas; si no hay sesión, su layout lleva primero a /login.
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
-      <ActivityIndicator size="large" color={palette.primary} accessibilityLabel="Cargando" />
-    </View>
+    <WelcomeScreen
+      onStart={() => router.push('/hoy')}
+      onCaregiver={() => router.push('/cuidador')}
+      onOpenDesignSystem={__DEV__ ? () => router.push('/dev/design-system') : undefined}
+    />
   );
 }
