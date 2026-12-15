@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     telemetry_purge_interval_seconds: int = 3600
     missed_check_interval_seconds: int = 300
 
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"  # Groq retiró los llama-3.x en agosto de 2026
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_timeout_seconds: float = 8.0
+    groq_reasoning_effort: str = "low"  # vacío si el modelo elegido no lo admite
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.2"
+    ollama_timeout_seconds: float = 60.0
+    llm_circuit_failures: int = 3
+    llm_circuit_cooldown_seconds: int = 60
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",

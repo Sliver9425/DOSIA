@@ -9,6 +9,7 @@ from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.core.errors import DomainError
 from app.core.schemas import ErrorBody, ErrorResponse
+from app.contexts.assistant.domain import exceptions as assistant_errors
 
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     prescription_errors.InvalidValueError: 422,
@@ -40,6 +41,9 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     caregiving_errors.CareLimitReachedError: 409,
     caregiving_errors.TooManyAttemptsError: 429,
     alerts_errors.AlertNotFoundError: 404,
+    assistant_errors.AssistantUnavailableError: 503,
+    assistant_errors.InvalidLLMRequestError: 422,
+    assistant_errors.LLMProviderError: 502,
 }
 
 
