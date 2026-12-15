@@ -1,11 +1,16 @@
 from datetime import timedelta
 from functools import lru_cache
 
+from app.contexts.assistant.application.ask_assistant import AskAssistantUseCase
 from app.contexts.assistant.application.resilient_gateway import ResilientLLMGateway
 from app.contexts.assistant.infrastructure.groq_adapter import GroqLLMAdapter
 from app.contexts.assistant.infrastructure.ollama_adapter import OllamaLLMAdapter
+from app.contexts.assistant.infrastructure.ollama_embeddings import OllamaEmbeddingAdapter
+from app.contexts.assistant.infrastructure.repositories import SqlAlchemyInteractionRepository
 from app.core.clock import SystemClock
 from app.core.config import get_settings
+from app.core.deps import SessionDep
+from app.core.rate_limit import FailureRateLimiter
 
 
 def build_groq_adapter() -> GroqLLMAdapter:
@@ -38,4 +43,35 @@ def get_llm_gateway() -> ResilientLLMGateway:
         SystemClock(),
         failure_threshold=settings.llm_circuit_failures,
         cooldown=timedelta(seconds=settings.llm_circuit_cooldown_seconds),
+    )
+
+
+def build_embedder() -> OllamaEmbeddingAdapter:
+    settings = get_settings()
+    return OllamaEmbeddingAdapter(
+        model=settings.embedding_model,
+        base_url=settings.ollama_base_url,
+        timeout=settings.embedding_timeout_seconds,
+    )
+
+
+@lru_cache
+def get_assistant_limiter() -> FailureRateLimiter:
+    """Cuota de preguntas por usuario. En memoria: un solo proceso."""
+    return FailureRateLimiter(
+        SystemClock(),
+        max_failures=get_settings().assistant_questions_per_hour,
+        window=timedelta(hours=1),
+    )
+
+
+def get_ask_use_case(session: SessionDep) -> AskAssistantUseCase:
+    settings = get_settings()
+    return AskAssistantUseCase(
+        SqlAlchemyInteractionRepository(session),
+        build_embedder(),
+        get_llm_gateway(),
+        get_assistant_limiter(),
+        top_k=settings.rag_top_k,
+        min_similarity=settings.rag_min_similarity,
     )

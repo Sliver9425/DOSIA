@@ -96,6 +96,69 @@
         "title": "AlertResponse",
         "type": "object"
       },
+      "AskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "medications": {
+            "description": "Nombres de los medicamentos del paciente. Opcional: la app decide si los comparte",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Medications",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "AskResponse": {
+        "properties": {
+          "answer_text": {
+            "title": "Answer Text",
+            "type": "string"
+          },
+          "grounded": {
+            "description": "True si la respuesta se apoya en la base de conocimiento",
+            "title": "Grounded",
+            "type": "boolean"
+          },
+          "is_danger_alert": {
+            "title": "Is Danger Alert",
+            "type": "boolean"
+          },
+          "provider_used": {
+            "description": "\"groq\", \"ollama\" o \"none\" (texto fijo o de las fichas)",
+            "title": "Provider Used",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceResponse"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer_text",
+          "is_danger_alert",
+          "provider_used",
+          "grounded",
+          "sources"
+        ],
+        "title": "AskResponse",
+        "type": "object"
+      },
       "CareLinkResponse": {
         "properties": {
           "caregiver_id": {
@@ -922,6 +985,43 @@
         "title": "ScheduleResponse",
         "type": "object"
       },
+      "Severity": {
+        "enum": [
+          "severe",
+          "moderate",
+          "minor"
+        ],
+        "title": "Severity",
+        "type": "string"
+      },
+      "SourceResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "severity",
+          "source"
+        ],
+        "title": "SourceResponse",
+        "type": "object"
+      },
       "UpdatePrescriptionRequest": {
         "additionalProperties": false,
         "description": "`timezone` y `start_date` no se pueden editar. Un `null` explícito en\n`strength` o `end_date` los borra; omitirlos los deja como están.",
@@ -1119,6 +1219,63 @@
         "summary": "Marcar una alerta como atendida (idempotente)",
         "tags": [
           "alerts"
+        ]
+      }
+    },
+    "/api/v1/assistant/ask": {
+      "post": {
+        "description": "Respuesta en lenguaje sencillo apoyada en una base de interacciones medicamentosas. Disponible para pacientes y cuidadores. Máximo 30 preguntas por hora.",
+        "operationId": "ask_api_v1_assistant_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "assistant_quota_exceeded"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preguntar al asistente sobre medicamentos",
+        "tags": [
+          "assistant"
         ]
       }
     },

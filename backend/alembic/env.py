@@ -1,12 +1,14 @@
 import asyncio
 from logging.config import fileConfig
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
 from app.contexts.alerts.infrastructure import models as alerts_models  # noqa: F401
+from app.contexts.assistant.infrastructure import models as assistant_models  # noqa: F401
 from app.contexts.caregiving.infrastructure import models as caregiving_models  # noqa: F401
 from app.contexts.dispenser_iot.infrastructure import models as dispenser_models  # noqa: F401
 from app.contexts.prescription.infrastructure import models  # noqa: F401
@@ -32,6 +34,7 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
+    connection.dialect.ischema_names["vector"] = Vector
     context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()

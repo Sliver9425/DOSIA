@@ -4,12 +4,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.contexts.alerts.domain import exceptions as alerts_errors
+from app.contexts.assistant.domain import exceptions as assistant_errors
 from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.core.errors import DomainError
 from app.core.schemas import ErrorBody, ErrorResponse
-from app.contexts.assistant.domain import exceptions as assistant_errors
 
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     prescription_errors.InvalidValueError: 422,
@@ -44,6 +44,9 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     assistant_errors.AssistantUnavailableError: 503,
     assistant_errors.InvalidLLMRequestError: 422,
     assistant_errors.LLMProviderError: 502,
+    assistant_errors.EmbeddingUnavailableError: 503,
+    assistant_errors.InvalidQuestionError: 422,
+    assistant_errors.AssistantQuotaExceededError: 429,
 }
 
 

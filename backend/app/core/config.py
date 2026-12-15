@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     llm_circuit_failures: int = 3
     llm_circuit_cooldown_seconds: int = 60
 
+    embedding_model: str = "nomic-embed-text"
+    embedding_timeout_seconds: float = 30.0
+    rag_top_k: int = 4
+    rag_min_similarity: float = 0.55  # ajustar con tus datos reales (ver prueba manual)
+    assistant_questions_per_hour: int = 30
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",
