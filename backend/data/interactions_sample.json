@@ -1,0 +1,103 @@
+{
+  "_aviso": "Base de conocimiento de interacciones farmacológicas estructurada a partir de fichas técnicas regulatorias (FDA DailyMed / AEMPS CIMA) y literatura farmacológica de referencia. Destinada a apoyo informativo y detección preventiva; no sustituye el criterio diagnóstico ni la prescripción médica individualizada.",
+  "documents": [
+    {
+      "title": "Warfarina con antiinflamatorios no esteroideos (ibuprofeno, naproxeno, diclofenaco)",
+      "content": "La administración conjunta de warfarina con antiinflamatorios no esteroideos (AINE) como ibuprofeno, naproxeno o diclofenaco incrementa de forma significativa el riesgo de hemorragia gastrointestinal grave. Los AINE inhiben la agregación plaquetaria dependiente de COX-1 y lesionan la mucosa gástrica, sumándose al efecto anticoagulante de la warfarina. Signos de alarma: heces negras o alquitranadas (melena), vómitos con sangre o posos de café, sangrado nasal o gingival prolongado y hematomas espontáneos. Se recomienda evitar su uso concomitante o valorar alternativas analgésicas bajo supervisión médica con monitorización estrecha del INR.",
+      "drugs": ["warfarina", "ibuprofeno", "naproxeno", "diclofenaco", "antiinflamatorios", "aine"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Coumadin (warfarin sodium) Prescribing Information; AEMPS CIMA - Aldocumar (warfarina)"
+    },
+    {
+      "title": "Warfarina con ácido acetilsalicílico (aspirina)",
+      "content": "El uso combinado de warfarina y ácido acetilsalicílico potencia el riesgo de hemorragia mayor (gastrointestinal e intracraneal) por el bloqueo irreversible de la agregación plaquetaria ejercido por la aspirina junto con la inhibición de factores de coagulación dependientes de vitamina K. Aunque en indicaciones cardiovasculares específicas (como válvulas protésicas o síndrome coronario agudo) el médico puede prescribir dosis bajas de aspirina junto con warfarina, nunca debe iniciarse por automedicación y requiere vigilancia clínica y control periódico del INR.",
+      "drugs": ["warfarina", "aspirina", "ácido acetilsalicílico"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Coumadin (warfarin sodium) Prescribing Information; ACC/AHA Antithrombotic Guidelines"
+    },
+    {
+      "title": "Warfarina con paracetamol (acetaminofén)",
+      "content": "El consumo repetido o en dosis altas de paracetamol (generalmente superior a 2 gramos al día durante varios días consecutivos) puede potenciar el efecto anticoagulante de la warfarina y elevar el índice internacional normalizado (INR), aumentando el riesgo de sangrado por interferencia de sus metabolitos con el ciclo de la vitamina K. Si se requiere paracetamol de forma continua por varios días, se debe informar al médico para ajustar la frecuencia de control del INR.",
+      "drugs": ["warfarina", "paracetamol", "acetaminofén"],
+      "severity": "moderate",
+      "source": "FDA DailyMed - Coumadin (warfarin sodium) Drug Interactions; Stockley's Drug Interactions"
+    },
+    {
+      "title": "Inhibidores del sistema renina-angiotensina (losartán, enalapril, lisinopril) con suplementos de potasio o espironolactona",
+      "content": "Los antagonistas de los receptores de angiotensina II (losartán) y los inhibidores de la ECA (enalapril, lisinopril) reducen la secreción de aldosterona y favorecen la retención renal de potasio. Al combinarlos con suplementos de potasio, sustitutos de sal con potasio o diuréticos ahorradores de potasio como la espironolactona, aumenta el riesgo de hiperpotasemia grave, capaz de desencadenar debilidad muscular, parestesias y arritmias cardíacas potencialmente mortales. Requiere control periódico de electrolitos séricos y función renal.",
+      "drugs": ["losartán", "enalapril", "lisinopril", "potasio", "espironolactona", "ieca", "ara ii"],
+      "severity": "moderate",
+      "source": "FDA DailyMed - Cozaar (losartan potassium) & Vasotec (enalapril maleate) Prescribing Information"
+    },
+    {
+      "title": "Antiinflamatorios no esteroideos (ibuprofeno, naproxeno) con antihipertensivos (losartán, enalapril) y diuréticos",
+      "content": "La combinación simultánea de un AINE (ibuprofeno, naproxeno), un inhibidor de la ECA o ARA II (enalapril, losartán) y un diurético (furosemida, hidroclorotiazida) —conocida clínicamente como 'triple whammy'— puede provocar lesión renal aguda por reducción del flujo sanguíneo glomerular. Además, los AINE disminuyen la eficacia antihipertensiva y natriurética de estos fármacos. El riesgo es especialmente alto en adultos mayores, pacientes con deshidratación o enfermedad renal crónica preexistente.",
+      "drugs": ["ibuprofeno", "naproxeno", "losartán", "enalapril", "diuréticos", "furosemida", "hidroclorotiazida", "antiinflamatorios"],
+      "severity": "moderate",
+      "source": "AEMPS - Nota de Seguridad sobre riesgo renal de AINE con IECA/ARA-II y diuréticos; FDA DailyMed - Motrin (ibuprofen)"
+    },
+    {
+      "title": "Inhibidores de la fosfodiesterasa-5 (sildenafilo, tadalafilo) con nitratos orgánicos",
+      "content": "La administración concomitante de sildenafilo o tadalafilo con nitratos orgánicos (nitroglicerina, dinitrato o mononitrato de isosorbida) en cualquier forma farmacéutica está estrictamente contraindicada. Ambos potencian la vía del óxido nítrico y el GMP cíclico, provocando una vasodilatación sistémica sinérgica e hipotensión arterial grave y repentina, que puede causar síncope, isquemia miocárdica o eventos cardiovasculares fatales.",
+      "drugs": ["sildenafilo", "tadalafilo", "nitroglicerina", "isosorbida", "mononitrato de isosorbida", "dinitrato de isosorbida", "nitratos"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Viagra (sildenafil) & Cialis (tadalafil) Contraindications; EMA SmPC"
+    },
+    {
+      "title": "Simvastatina con inhibidores potentes del CYP3A4 (claritromicina, eritromicina)",
+      "content": "El uso concomitante de simvastatina con antibióticos macrólidos inhibidores potentes de la enzima CYP3A4 como claritromicina o eritromicina está contraindicado. Estos antibióticos bloquean el metabolismo de la simvastatina y elevan drásticamente sus concentraciones plasmáticas, incrementando el riesgo de miopatía grave y rabdomiólisis (destrucción muscular con daño renal agudo). Síntomas de alerta: dolor, sensibilidad o debilidad muscular inexplicables y orina de color oscuro.",
+      "drugs": ["simvastatina", "claritromicina", "eritromicina"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Zocor (simvastatin) Contraindications & Drug Interactions; AEMPS CIMA"
+    },
+    {
+      "title": "Tramadol con antidepresivos inhibidores selectivos de la recaptación de serotonina (sertralina, fluoxetina)",
+      "content": "La combinación de tramadol con antidepresivos ISRS (sertralina, fluoxetina, paroxetina, citalopram) aumenta la actividad serotoninérgica en el sistema nervioso central y eleva el riesgo de síndrome serotoninérgico (agitación, confusión, temblores, rigidez muscular, sudoración profusa, taquicardia y fiebre). Además, ambos reducen el umbral convulsivo, incrementando la probabilidad de crisis convulsivas. Si la coadministración es clínicamente necesaria, requiere vigilancia estrecha.",
+      "drugs": ["tramadol", "sertralina", "fluoxetina", "paroxetina", "citalopram", "antidepresivos", "isrs"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Ultram (tramadol hydrochloride) Warnings and Precautions; FDA Drug Safety Communication (Serotonergic Drugs)"
+    },
+    {
+      "title": "Metotrexato con antiinflamatorios no esteroideos (ibuprofeno, naproxeno)",
+      "content": "Los AINE como el ibuprofeno o el naproxeno pueden reducir la excreción tubular renal del metotrexato y desplazarlo de su unión a proteínas plasmáticas, elevando sus niveles séricos hasta rangos tóxicos. Esto puede desencadenar mielosupresión grave (pancitopenia), hepatotoxicidad, nefrotoxicidad y mucositis ulcerativa. Esta interacción es crítica tanto con dosis altas oncológicas como en pacientes con función renal comprometida bajo tratamiento reumatológico semanal.",
+      "drugs": ["metotrexato", "ibuprofeno", "naproxeno", "diclofenaco", "antiinflamatorios", "aine"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Methotrexate Prescribing Information; AEMPS CIMA - Metotrexato"
+    },
+    {
+      "title": "Litio con antiinflamatorios (ibuprofeno) o diuréticos tiazídicos (hidroclorotiazida)",
+      "content": "Los AINE (ibuprofeno, naproxeno) y los diuréticos tiazídicos (hidroclorotiazida) disminuyen la depuración renal del litio al aumentar su reabsorción tubular proximal, lo que eleva la litemia y puede provocar intoxicación por litio debido a su estrecho margen terapéutico. Signos de toxicidad: temblor grueso en manos, náuseas, vómitos, diarrea, somnolencia, confusión, ataxia y arritmias. Exige monitorización frecuente de niveles séricos de litio.",
+      "drugs": ["litio", "carbonato de litio", "ibuprofeno", "naproxeno", "hidroclorotiazida", "diuréticos"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Lithobid (lithium carbonate) Drug Interactions; AEMPS CIMA - Plenur"
+    },
+    {
+      "title": "Clopidogrel con inhibidores de la bomba de protones (omeprazol, esomeprazol)",
+      "content": "El omeprazol y el esomeprazol inhiben la isoenzima hepática CYP2C19, necesaria para transformar el profármaco clopidogrel en su metabolito activo antiagregante. Su uso simultáneo reduce la inhibición plaquetaria y puede disminuir la eficacia protectora frente a trombosis o eventos cardiovasculares. Cuando se requiere gastroprotección en pacientes tratados con clopidogrel, las guías recomiendan sustituir omeprazol o esomeprazol por pantoprazol, que presenta mínima inhibición de CYP2C19.",
+      "drugs": ["clopidogrel", "omeprazol", "esomeprazol"],
+      "severity": "moderate",
+      "source": "FDA DailyMed - Plavix (clopidogrel bisulfate) Boxed Warning & Drug Interactions; EMA Public Assessment Report"
+    },
+    {
+      "title": "Levotiroxina con suplementos de calcio, hierro o antiácidos",
+      "content": "Las sales de calcio, los suplementos de hierro (sulfato o fumarato ferroso) y los antiácidos que contienen aluminio o magnesio forman complejos insolubles con la levotiroxina en el tracto gastrointestinal y disminuyen su absorción, lo que puede provocar pérdida del control del hipotiroidismo y elevación de la TSH. Se recomienda espaciar la toma de levotiroxina al menos 4 horas respecto a la administración de calcio, hierro o antiácidos.",
+      "drugs": ["levotiroxina", "calcio", "carbonato de calcio", "hierro", "sulfato ferroso", "antiácidos"],
+      "severity": "minor",
+      "source": "FDA DailyMed - Synthroid (levothyroxine sodium) Drug Interactions; American Thyroid Association Guidelines"
+    },
+    {
+      "title": "Digoxina con amiodarona",
+      "content": "La amiodarona inhibe la glucoproteína P y reduce el aclaramiento renal y no renal de la digoxina, incrementando sus concentraciones plasmáticas hasta en un 70 %–100 %. Debido al estrecho margen terapéutico de la digoxina, esta interacción eleva el riesgo de intoxicación digitálica (náuseas, vómitos, anorexia, alteraciones visuales como halos amarillos, bradicardia y arritmias ventriculares). Al iniciar amiodarona suele requerirse reducir la dosis de digoxina y monitorizar niveles séricos.",
+      "drugs": ["digoxina", "amiodarona"],
+      "severity": "severe",
+      "source": "FDA DailyMed - Lanoxin (digoxin) & Cordarone (amiodarone) Prescribing Information"
+    },
+    {
+      "title": "Benzodiacepinas (diazepam, alprazolam) con alcohol u opioides (morfina, tramadol)",
+      "content": "El uso concomitante de benzodiacepinas (diazepam, alprazolam) con analgésicos opioides (morfina, tramadol, oxicodona) o alcohol produce una depresión sinérgica del sistema nervioso central y del centro respiratorio. Esto puede causar sedación profunda, depresión respiratoria grave, coma, caídas con fracturas y muerte. La FDA incluye un recuadro de advertencia (Boxed Warning) desaconsejando esta combinación salvo ausencia de alternativas y bajo estricta supervisión médica.",
+      "drugs": ["diazepam", "alprazolam", "benzodiacepinas", "alcohol", "morfina", "tramadol", "oxicodona", "opioides"],
+      "severity": "severe",
+      "source": "FDA Drug Safety Communication & Boxed Warning - Benzodiazepines and Opioids; AEMPS CIMA"
+    }
+  ]
+}

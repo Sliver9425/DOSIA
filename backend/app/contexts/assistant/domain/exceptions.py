@@ -25,3 +25,15 @@ class LLMBadResponseError(LLMProviderError):
 
 class AssistantUnavailableError(DomainError):
     """Ningún proveedor de IA pudo responder."""
+
+
+class EmbeddingUnavailableError(DomainError):
+    """El servicio de embeddings no pudo responder."""
+
+
+class InvalidQuestionError(DomainError):
+    """La pregunta está vacía o es demasiado larga."""
+
+
+class AssistantQuotaExceededError(DomainError):
+    """El usuario superó el máximo de preguntas por hora."""

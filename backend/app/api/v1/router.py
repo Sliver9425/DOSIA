@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import me
 from app.contexts.alerts.interfaces.router import alerts_router, patient_alerts_router
+from app.contexts.assistant.interfaces.router import router as assistant_router
 from app.contexts.caregiving.interfaces.router import caregiver_router, patient_care_router
 from app.contexts.dispenser_iot.interfaces.router import (
     dispensers_router,
@@ -26,3 +27,4 @@ api_router.include_router(patient_dispensers_router)
 api_router.include_router(dispensers_router)
 api_router.include_router(patient_care_router)
 api_router.include_router(caregiver_router)
+api_router.include_router(assistant_router)
