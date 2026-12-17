@@ -1,11 +1,12 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useTwin } from './state/useTwin'
+import { useTwinApp } from './state/useTwinApp'
 import { Dispenser } from './three/Dispenser'
-import { Controls } from './ui/Controls'
+import { Hud } from './ui/Hud'
 
 export function App() {
-  const { state, status, dispatch } = useTwin()
+  const app = useTwinApp()
+  const { state, status } = app
   return (
     <div className="relative h-screen w-screen overflow-hidden">
       {/* DPR limitado a [1, 1.5] para no penalizar equipos modestos */}
@@ -28,7 +29,7 @@ export function App() {
           target={[0, 0.7, 0.5]}
         />
       </Canvas>
-      <Controls state={state} status={status} dispatch={dispatch} />
+      <Hud app={app} />
     </div>
   )
 }

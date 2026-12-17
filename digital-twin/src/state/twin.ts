@@ -13,6 +13,7 @@ export interface TwinState {
   carouselIndex: number // compartimento (0..5) frente a la salida
   loaded: boolean[] // qué compartimentos tienen pastilla
   trayPills: number // pastillas esperando en la bandeja
+  trayDoseId: string | null // dosis a la que pertenecen las pastillas de la bandeja
   pendingPills: number // pastillas de la dosis en curso
   currentDoseId: string | null
 }
@@ -40,6 +41,7 @@ export function initialTwinState(): TwinState {
     carouselIndex: 0,
     loaded: Array<boolean>(COMPARTMENT_COUNT).fill(true),
     trayPills: 0,
+    trayDoseId: null,
     pendingPills: 0,
     currentDoseId: null,
   }
@@ -91,15 +93,19 @@ export function twinReducer(state: TwinState, action: TwinAction): TwinState {
         operational: 'idle',
         loaded: state.loaded.map((isLoaded, i) => (i === state.carouselIndex ? false : isLoaded)),
         trayPills: Math.min(state.trayPills + state.pendingPills, MAX_TRAY_PILLS),
+        trayDoseId: state.currentDoseId,
+        currentDoseId: null,
         pendingPills: 0,
       }
     }
     case 'PILL_TAKEN':
-      return state.trayPills > 0 ? { ...state, trayPills: 0 } : state
+      return state.trayPills > 0 ? { ...state, trayPills: 0, trayDoseId: null } : state
     case 'JAM':
       return { ...state, operational: 'jammed', pendingPills: 0 }
     case 'CLEAR_JAM':
-      return state.operational === 'jammed' ? { ...state, operational: 'idle' } : state
+      return state.operational === 'jammed'
+        ? { ...state, operational: 'idle', currentDoseId: null }
+        : state
     case 'BATTERY_DROP':
       return { ...state, battery: clampBattery(state.battery - action.points) }
     case 'SET_BATTERY':
