@@ -11,6 +11,7 @@ from app.contexts.alerts.infrastructure import models as alerts_models  # noqa: 
 from app.contexts.assistant.infrastructure import models as assistant_models  # noqa: F401
 from app.contexts.caregiving.infrastructure import models as caregiving_models  # noqa: F401
 from app.contexts.dispenser_iot.infrastructure import models as dispenser_models  # noqa: F401
+from app.contexts.photos.infrastructure import models as photos_models  # noqa: F401
 from app.contexts.prescription.infrastructure import models  # noqa: F401
 from app.core.config import get_settings
 from app.core.database import Base

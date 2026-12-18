@@ -36,6 +36,17 @@ class Settings(BaseSettings):
     rag_min_similarity: float = 0.55  # ajustar con tus datos reales (ver prueba manual)
     assistant_questions_per_hour: int = 30
 
+    b2_endpoint_url: str = ""  # https://s3.<región>.backblazeb2.com
+    b2_region: str = ""
+    b2_key_id: str = ""
+    b2_application_key: str = ""
+    b2_bucket: str = ""
+    photo_url_ttl_seconds: int = 300
+    photo_max_upload_bytes: int = 8_000_000
+    photo_max_per_patient: int = 60
+    photo_orphan_days: int = 7
+    photo_purge_interval_seconds: int = 21600
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",

@@ -7,6 +7,7 @@ from app.contexts.alerts.domain import exceptions as alerts_errors
 from app.contexts.assistant.domain import exceptions as assistant_errors
 from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
+from app.contexts.photos.domain import exceptions as photos_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.core.errors import DomainError
 from app.core.schemas import ErrorBody, ErrorResponse
@@ -47,6 +48,12 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     assistant_errors.EmbeddingUnavailableError: 503,
     assistant_errors.InvalidQuestionError: 422,
     assistant_errors.AssistantQuotaExceededError: 429,
+    photos_errors.InvalidImageError: 422,
+    photos_errors.PhotoTooLargeError: 413,
+    photos_errors.PhotoNotFoundError: 404,
+    photos_errors.PrescriptionNotFoundError: 404,
+    photos_errors.PhotoLimitReachedError: 409,
+    photos_errors.StorageUnavailableError: 503,
 }
 
 

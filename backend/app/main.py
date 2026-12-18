@@ -10,6 +10,7 @@ from app.api.errors import register_exception_handlers
 from app.api.v1.router import api_router
 from app.contexts.dispenser_iot.interfaces.jobs import purge_old_telemetry
 from app.contexts.dispenser_iot.interfaces.ws import router as dispenser_ws_router
+from app.contexts.photos.interfaces.jobs import purge_orphan_photos
 from app.core.background import run_periodically
 from app.core.config import get_settings
 from app.core.database import get_engine
@@ -36,6 +37,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
                     check_missed_doses,
                     interval_seconds=settings.missed_check_interval_seconds,
                     name="missed-doses",
+                )
+            )
+        )
+        tasks.append(
+            asyncio.create_task(
+                run_periodically(
+                    purge_orphan_photos,
+                    interval_seconds=settings.photo_purge_interval_seconds,
+                    name="photos-purge",
                 )
             )
         )
