@@ -1,3 +1,4 @@
+import io
 from typing import Any
 
 import pytest
@@ -24,6 +25,10 @@ class FakeS3Client:
 
     def delete_object(self, **kwargs: Any) -> None:
         self._record("delete_object", kwargs)
+
+    def get_object(self, **kwargs: Any) -> dict[str, Any]:
+        self._record("get_object", kwargs)
+        return {"Body": io.BytesIO(b"jpeg-bytes")}
 
 
 def storage(client: Any) -> B2PhotoStorage:
@@ -67,3 +72,11 @@ def test_presigned_urls_are_signed_locally_and_expire() -> None:
     assert "X-Amz-Signature=" in url
     assert "X-Amz-Expires=300" in url
     assert "secret" not in url
+
+
+async def test_get_returns_the_object_body_and_reports_failures() -> None:
+    client = FakeS3Client()
+    assert await storage(client).get("p/1.jpg") == b"jpeg-bytes"
+    assert client.calls == [("get_object", {"Bucket": "dosia-fotos", "Key": "p/1.jpg"})]
+    with pytest.raises(StorageUnavailableError):
+        await storage(FakeS3Client(fail=True)).get("p/1.jpg")

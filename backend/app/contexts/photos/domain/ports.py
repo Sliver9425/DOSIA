@@ -17,6 +17,8 @@ class PhotoStoragePort(Protocol):
     async def delete(self, key: str) -> None:
         """Idempotente: borrar algo que no existe no es un error."""
 
+    async def get(self, key: str) -> bytes: ...
+
     def presigned_url(self, key: str, expires_seconds: int) -> str: ...
 
 

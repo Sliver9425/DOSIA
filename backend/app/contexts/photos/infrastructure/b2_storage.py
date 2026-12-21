@@ -48,6 +48,13 @@ class B2PhotoStorage:
     async def delete(self, key: str) -> None:
         await self._call(self._client.delete_object, Bucket=self._bucket, Key=key)
 
+    async def get(self, key: str) -> bytes:
+        response = await self._call(self._client.get_object, Bucket=self._bucket, Key=key)
+        try:
+            return await asyncio.to_thread(response["Body"].read)
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageUnavailableError(f"Storage error: {type(exc).__name__}") from exc
+
     def presigned_url(self, key: str, expires_seconds: int) -> str:
         # Cálculo local: no hace llamadas de red
         return self._client.generate_presigned_url(
@@ -69,6 +76,9 @@ class UnconfiguredPhotoStorage:
         raise StorageUnavailableError("Photo storage is not configured")
 
     async def delete(self, key: str) -> None:
+        raise StorageUnavailableError("Photo storage is not configured")
+
+    async def get(self, key: str) -> bytes:
         raise StorageUnavailableError("Photo storage is not configured")
 
     def presigned_url(self, key: str, expires_seconds: int) -> str:

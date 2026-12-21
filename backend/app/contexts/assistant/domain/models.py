@@ -17,6 +17,7 @@ class ChatRole(StrEnum):
 class ChatMessage:
     role: ChatRole
     content: str
+    images: tuple[bytes, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

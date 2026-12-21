@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     photo_orphan_days: int = 7
     photo_purge_interval_seconds: int = 21600
 
+    groq_vision_model: str = ""  # vacío = no usar Groq para imágenes (la foto no sale de tu servidor)
+    groq_vision_timeout_seconds: float = 20.0
+    ollama_vision_model: str = "qwen2.5vl:7b"
+    ollama_vision_timeout_seconds: float = 120.0
+    prescription_reader_per_hour: int = 10
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",
