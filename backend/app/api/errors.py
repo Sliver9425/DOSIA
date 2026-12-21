@@ -9,6 +9,7 @@ from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
 from app.contexts.photos.domain import exceptions as photos_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
+from app.contexts.prescription_reader.domain import exceptions as reader_errors
 from app.core.errors import DomainError
 from app.core.schemas import ErrorBody, ErrorResponse
 
@@ -54,6 +55,11 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     photos_errors.PrescriptionNotFoundError: 404,
     photos_errors.PhotoLimitReachedError: 409,
     photos_errors.StorageUnavailableError: 503,
+    reader_errors.ConsentRequiredError: 422,
+    reader_errors.PhotoNotFoundError: 404,
+    reader_errors.UnreadablePhotoError: 422,
+    reader_errors.DraftUnavailableError: 503,
+    reader_errors.DraftQuotaExceededError: 429,
 }
 
 
