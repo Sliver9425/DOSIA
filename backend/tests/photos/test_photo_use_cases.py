@@ -146,9 +146,12 @@ async def test_attach_and_detach_are_idempotent_and_checked() -> None:
     await ctx.attach.execute(PATIENT, PRESCRIPTION, view.photo.id)  # repetir no falla
     assert len(await ctx.listing.execute(PATIENT, PRESCRIPTION)) == 1
 
-    with pytest.raises(PhotoNotFoundError):
+    foreign_photo = await ctx.upload.execute(OTHER, PhotoKind.BOX, b"other")
+    with pytest.raises(PhotoNotFoundError):  # receta propia, pero la foto es de otro paciente
+        await ctx.attach.execute(PATIENT, PRESCRIPTION, foreign_photo.photo.id)
+    with pytest.raises(PrescriptionNotFoundError):  # foto propia, pero la receta es de otro
         await ctx.attach.execute(OTHER, PRESCRIPTION, view.photo.id)
-    with pytest.raises(PrescriptionNotFoundError):
+    with pytest.raises(PrescriptionNotFoundError):  # la receta no existe
         await ctx.attach.execute(PATIENT, uuid4(), view.photo.id)
 
     await ctx.detach.execute(PATIENT, PRESCRIPTION, view.photo.id)

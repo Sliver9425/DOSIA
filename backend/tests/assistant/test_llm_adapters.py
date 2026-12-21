@@ -1,3 +1,4 @@
+import base64
 import json
 from collections.abc import Callable
 
@@ -124,3 +125,49 @@ async def test_ollama_failures_are_classified() -> None:
     ):
         with pytest.raises(LLMBadResponseError):
             await ollama(lambda request, b=body: b).complete(REQUEST)
+
+
+IMAGE_REQUEST = LLMRequest(
+    messages=(
+        ChatMessage(ChatRole.SYSTEM, "Lee la receta"),
+        ChatMessage(ChatRole.USER, "¿Qué medicamentos hay?", images=(b"\xff\xd8jpeg",)),
+    ),
+    json_mode=False,
+)
+ENCODED_IMAGE = base64.b64encode(b"\xff\xd8jpeg").decode()
+
+
+async def test_images_are_sent_in_each_providers_format() -> None:
+    seen: list[httpx.Request] = []
+
+    def groq_handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    def ollama_handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    await groq(groq_handler).complete(IMAGE_REQUEST)
+    await ollama(ollama_handler).complete(IMAGE_REQUEST)
+    groq_payload, ollama_payload = (json.loads(request.content) for request in seen)
+
+    assert groq_payload["messages"][0] == {"role": "system", "content": "Lee la receta"}
+    text_part, image_part = groq_payload["messages"][1]["content"]
+    assert text_part == {"type": "text", "text": "¿Qué medicamentos hay?"}
+    assert image_part["image_url"]["url"] == f"data:image/jpeg;base64,{ENCODED_IMAGE}"
+    assert "response_format" not in groq_payload
+    assert ollama_payload["messages"][1]["images"] == [ENCODED_IMAGE]
+    assert "format" not in ollama_payload
+
+
+async def test_groq_without_a_model_is_skipped_before_any_request() -> None:
+    calls: list[httpx.Request] = []
+    adapter = GroqLLMAdapter(
+        api_key="gsk_test",
+        model="",
+        client=client_for(lambda request: calls.append(request) or httpx.Response(200)),
+    )
+    with pytest.raises(LLMUnavailableError):
+        await adapter.complete(IMAGE_REQUEST)
+    assert calls == []

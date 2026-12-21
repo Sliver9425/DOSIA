@@ -75,3 +75,36 @@ def get_ask_use_case(session: SessionDep) -> AskAssistantUseCase:
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
     )
+
+
+def build_groq_vision_adapter() -> GroqLLMAdapter:
+    settings = get_settings()
+    return GroqLLMAdapter(
+        api_key=settings.groq_api_key,
+        model=settings.groq_vision_model,
+        base_url=settings.groq_base_url,
+        timeout=settings.groq_vision_timeout_seconds,
+        reasoning_effort=None,
+    )
+
+
+def build_ollama_vision_adapter() -> OllamaLLMAdapter:
+    settings = get_settings()
+    return OllamaLLMAdapter(
+        model=settings.ollama_vision_model,
+        base_url=settings.ollama_base_url,
+        timeout=settings.ollama_vision_timeout_seconds,
+    )
+
+
+@lru_cache
+def get_vision_gateway() -> ResilientLLMGateway:
+    """Gateway para modelos con visión: otra instancia, con su propio circuit breaker."""
+    settings = get_settings()
+    return ResilientLLMGateway(
+        build_groq_vision_adapter(),
+        build_ollama_vision_adapter(),
+        SystemClock(),
+        failure_threshold=settings.llm_circuit_failures,
+        cooldown=timedelta(seconds=settings.llm_circuit_cooldown_seconds),
+    )

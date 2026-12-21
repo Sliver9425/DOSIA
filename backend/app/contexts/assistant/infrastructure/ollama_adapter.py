@@ -1,11 +1,19 @@
+import base64
 import logging
 
 import httpx
 
 from app.contexts.assistant.domain.exceptions import LLMBadResponseError, LLMUnavailableError
-from app.contexts.assistant.domain.models import LLMRequest, LLMResponse, ProviderName
+from app.contexts.assistant.domain.models import ChatMessage, LLMRequest, LLMResponse, ProviderName
 
 logger = logging.getLogger(__name__)
+
+
+def _serialize(message: ChatMessage) -> dict[str, object]:
+    entry: dict[str, object] = {"role": message.role.value, "content": message.content}
+    if message.images:
+        entry["images"] = [base64.b64encode(image).decode("ascii") for image in message.images]
+    return entry
 
 
 class OllamaLLMAdapter:
@@ -31,7 +39,7 @@ class OllamaLLMAdapter:
     async def complete(self, request: LLMRequest) -> LLMResponse:
         payload: dict[str, object] = {
             "model": self._model,
-            "messages": [{"role": m.role.value, "content": m.content} for m in request.messages],
+            "messages": [_serialize(m) for m in request.messages],
             "stream": False,
             "options": {"temperature": request.temperature, "num_predict": request.max_tokens},
         }

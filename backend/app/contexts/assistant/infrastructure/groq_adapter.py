@@ -1,11 +1,22 @@
+import base64
 import logging
 
 import httpx
 
 from app.contexts.assistant.domain.exceptions import LLMBadResponseError, LLMUnavailableError
-from app.contexts.assistant.domain.models import LLMRequest, LLMResponse, ProviderName
+from app.contexts.assistant.domain.models import ChatMessage, LLMRequest, LLMResponse, ProviderName
 
 logger = logging.getLogger(__name__)
+
+
+def _serialize(message: ChatMessage) -> dict[str, object]:
+    if not message.images:
+        return {"role": message.role.value, "content": message.content}
+    parts: list[dict[str, object]] = [{"type": "text", "text": message.content}]
+    for image in message.images:  # las imágenes son siempre JPEG (las prepara el procesador de fotos)
+        encoded = base64.b64encode(image).decode("ascii")
+        parts.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded}"}})
+    return {"role": message.role.value, "content": parts}
 
 
 class GroqLLMAdapter:
@@ -35,10 +46,12 @@ class GroqLLMAdapter:
     async def complete(self, request: LLMRequest) -> LLMResponse:
         if not self._api_key:
             raise LLMUnavailableError(self.name, "no_api_key")
+        if not self._model:
+            raise LLMUnavailableError(self.name, "no_model")  # p. ej. GROQ_VISION_MODEL vacío
 
         payload: dict[str, object] = {
             "model": self._model,
-            "messages": [{"role": m.role.value, "content": m.content} for m in request.messages],
+            "messages": [_serialize(m) for m in request.messages],
             "temperature": request.temperature,
             "max_completion_tokens": request.max_tokens,
         }

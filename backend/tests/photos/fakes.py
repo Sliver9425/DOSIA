@@ -21,8 +21,14 @@ class FakeStorage:
             raise StorageUnavailableError("down")
         self.objects.pop(key, None)
 
+    async def get(self, key: str) -> bytes:
+        if key not in self.objects:
+            raise StorageUnavailableError("missing")
+        return self.objects[key]
+
     def presigned_url(self, key: str, expires_seconds: int) -> str:
         return f"https://storage.test/{key}?expires={expires_seconds}"
+    
 
 
 class FakeProcessor:
