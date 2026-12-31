@@ -11,7 +11,9 @@ from app.contexts.prescription.domain.value_objects import (
     Dosage,
     MedicationName,
     PatientId,
+    PillColor,
     PrescriptionId,
+    Presentation,
     ScheduleId,
     Weekday,
     parse_timezone,
@@ -38,6 +40,9 @@ class CreatePrescriptionCommand:
     strength: str | None = None
     start_date: date | None = None  # por defecto, hoy en la zona del paciente
     end_date: date | None = None
+    nickname: str | None = None
+    purpose: str | None = None
+    color: PillColor | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +55,12 @@ class UpdatePrescriptionCommand:
     change_strength: bool = False  # True permite dejar strength en None
     end_date: date | None = None
     change_end_date: bool = False  # True permite dejar end_date en None
+    nickname: str | None = None
+    change_nickname: bool = False  # True permite dejar nickname en None
+    purpose: str | None = None
+    change_purpose: bool = False
+    color: PillColor | None = None
+    change_color: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +117,9 @@ class CreatePrescriptionUseCase:
             end_date=command.end_date,
             schedules=[Schedule.new(s.dose_time, s.days) for s in command.schedules],
             monitored_since=self._clock.now(),
+            presentation=Presentation(
+                nickname=command.nickname, purpose=command.purpose, color=command.color
+            ),
         )
         await self._prescriptions.add(prescription)
         await self._uow.commit()
@@ -149,6 +163,15 @@ class UpdatePrescriptionUseCase:
                     strength=(
                         command.strength if command.change_strength else prescription.dosage.strength
                     ),
+                )
+            )
+        if command.change_nickname or command.change_purpose or command.change_color:
+            current = prescription.presentation
+            prescription.change_presentation(
+                Presentation(
+                    nickname=command.nickname if command.change_nickname else current.nickname,
+                    purpose=command.purpose if command.change_purpose else current.purpose,
+                    color=command.color if command.change_color else current.color,
                 )
             )
         if command.change_end_date:

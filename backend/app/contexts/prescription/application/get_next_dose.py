@@ -58,6 +58,9 @@ class GetNextDoseUseCase:
                     medication=prescription.medication.value,
                     pills=prescription.dosage.pills,
                     strength=prescription.dosage.strength,
+                    nickname=prescription.presentation.nickname,
+                    purpose=prescription.presentation.purpose,
+                    color=prescription.presentation.color,
                 )
                 for occurrence, prescription in upcoming
                 if occurrence.scheduled_for == earliest

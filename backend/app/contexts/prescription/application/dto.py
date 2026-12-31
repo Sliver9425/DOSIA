@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.contexts.prescription.domain.value_objects import PrescriptionId, ScheduleId
+from app.contexts.prescription.domain.value_objects import PillColor, PrescriptionId, ScheduleId
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,6 +11,13 @@ class NextDoseItem:
     medication: str
     pills: int
     strength: str | None
+    nickname: str | None = None
+    purpose: str | None = None
+    color: PillColor | None = None
+
+    @property
+    def display_name(self) -> str:
+        return self.nickname or self.medication
 
 
 @dataclass(frozen=True, slots=True)
