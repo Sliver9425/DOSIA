@@ -61,6 +61,9 @@ async def create_prescription(
             timezone=body.timezone,
             start_date=body.start_date,
             end_date=body.end_date,
+            nickname=body.nickname,
+            purpose=body.purpose,
+            color=body.color,
             schedules=tuple(to_schedule_input(s) for s in body.schedules),
         )
     )
@@ -117,6 +120,12 @@ async def update_prescription(
             change_strength="strength" in sent,
             end_date=body.end_date,
             change_end_date="end_date" in sent,
+            nickname=body.nickname,
+            change_nickname="nickname" in sent,
+            purpose=body.purpose,
+            change_purpose="purpose" in sent,
+            color=body.color,
+            change_color="color" in sent,
         )
     )
     return PrescriptionResponse.from_domain(prescription)

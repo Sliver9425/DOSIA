@@ -22,6 +22,7 @@ from app.contexts.prescription.domain.value_objects import (
     MedicationName,
     PatientId,
     PrescriptionId,
+    Presentation,
     ScheduleId,
     Weekday,
 )
@@ -71,6 +72,7 @@ class Prescription:
         end_date: date | None = None,
         active: bool = True,
         monitored_since: datetime | None = None,
+        presentation: Presentation | None = None,
     ) -> None:
         if end_date is not None and end_date < start_date:
             raise InvalidValueError("end_date cannot be before start_date")
@@ -94,6 +96,7 @@ class Prescription:
         self.start_date = start_date
         self.end_date = end_date
         self.active = active
+        self.presentation = presentation if presentation is not None else Presentation()
         self.monitored_since = (
             _to_utc(monitored_since, "monitored_since") if monitored_since else None
         )
@@ -111,6 +114,7 @@ class Prescription:
         schedules: Iterable[Schedule],
         end_date: date | None = None,
         monitored_since: datetime | None = None,
+        presentation: Presentation | None = None,
     ) -> Self:
         return cls(
             id=PrescriptionId(uuid4()),
@@ -122,6 +126,7 @@ class Prescription:
             end_date=end_date,
             schedules=schedules,
             monitored_since=monitored_since,
+            presentation=presentation,
         )
 
     @property
@@ -155,6 +160,14 @@ class Prescription:
 
     def rename_medication(self, medication: MedicationName) -> None:
         self.medication = medication
+
+    @property
+    def display_name(self) -> str:
+        """El nombre que ve la persona: su alias o, si no tiene, el del medicamento."""
+        return self.presentation.nickname or self.medication.value
+
+    def change_presentation(self, presentation: Presentation) -> None:
+        self.presentation = presentation
 
     def change_dosage(self, dosage: Dosage) -> None:
         self.dosage = dosage

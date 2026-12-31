@@ -9,7 +9,9 @@ from app.contexts.prescription.domain.value_objects import (
     DoseStatus,
     MedicationName,
     PatientId,
+    PillColor,
     PrescriptionId,
+    Presentation,
     ScheduleId,
     Weekday,
     parse_timezone,
@@ -55,6 +57,9 @@ def prescription_to_row(prescription: Prescription) -> PrescriptionRow:
         start_date=prescription.start_date,
         end_date=prescription.end_date,
         active=prescription.active,
+        nickname=prescription.presentation.nickname,
+        purpose=prescription.presentation.purpose,
+        color=prescription.presentation.color.value if prescription.presentation.color else None,
         monitored_since=prescription.monitored_since,
         schedules=[schedule_to_row(s, prescription.id) for s in prescription.schedules],
     )
@@ -72,6 +77,11 @@ def prescription_to_domain(row: PrescriptionRow) -> Prescription:
         schedules=[schedule_to_domain(s) for s in row.schedules],
         active=row.active,
         monitored_since=row.monitored_since,
+        presentation=Presentation(
+            nickname=row.nickname,
+            purpose=row.purpose,
+            color=PillColor(row.color) if row.color else None,
+        ),
     )
 
 
@@ -85,6 +95,9 @@ def apply_prescription(row: PrescriptionRow, prescription: Prescription) -> None
     row.start_date = prescription.start_date
     row.end_date = prescription.end_date
     row.active = prescription.active
+    row.nickname = prescription.presentation.nickname
+    row.purpose = prescription.presentation.purpose
+    row.color = prescription.presentation.color.value if prescription.presentation.color else None
     row.monitored_since = prescription.monitored_since
 
     existing = {schedule.id: schedule for schedule in row.schedules}

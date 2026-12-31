@@ -17,6 +17,9 @@ MAX_PILLS_PER_DOSE = 5  # ajustable según el hardware del pastillero
 MAX_SCHEDULES_PER_PRESCRIPTION = 12
 DOSE_GRACE_WINDOW = timedelta(hours=2)  # se puede tomar hasta 2 h tarde; después se da por perdida
 MISSED_LOOKBACK = timedelta(hours=48)  # hasta dónde se revisan las perdidas tras una caída
+MAX_NICKNAME_CHARS = 40
+MAX_PURPOSE_CHARS = 80
+
 
 class Weekday(IntEnum):
     """Mismos valores que date.weekday() de Python: lunes=0 ... domingo=6."""
@@ -69,6 +72,51 @@ class Dosage:
             if len(cleaned) > 40:
                 raise InvalidValueError("Strength cannot exceed 40 characters")
             object.__setattr__(self, "strength", cleaned or None)
+
+
+class PillColor(StrEnum):
+    """Paleta cerrada. La app debe acompañar el color con un icono o una forma."""
+
+    WHITE = "white"
+    YELLOW = "yellow"
+    ORANGE = "orange"
+    RED = "red"
+    PINK = "pink"
+    PURPLE = "purple"
+    BLUE = "blue"
+    GREEN = "green"
+    BROWN = "brown"
+    GRAY = "gray"
+
+
+def _clean_label(value: str | None, field_name: str, max_chars: int) -> str | None:
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        return None
+    if len(cleaned) > max_chars:
+        raise InvalidValueError(f"{field_name} cannot exceed {max_chars} characters")
+    if not cleaned.isprintable():
+        raise InvalidValueError(f"{field_name} contains invalid characters")
+    return cleaned
+
+
+@dataclass(frozen=True, slots=True)
+class Presentation:
+    """Cómo se muestra el medicamento a la persona. Lo escribe una persona: nunca la IA."""
+
+    nickname: str | None = None  # "La pastilla de la presión"
+    purpose: str | None = None  # "Para la presión"
+    color: PillColor | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "nickname", _clean_label(self.nickname, "Nickname", MAX_NICKNAME_CHARS)
+        )
+        object.__setattr__(
+            self, "purpose", _clean_label(self.purpose, "Purpose", MAX_PURPOSE_CHARS)
+        )
 
 
 def parse_timezone(name: str) -> ZoneInfo:

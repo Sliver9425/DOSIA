@@ -11,6 +11,7 @@ from app.contexts.prescription.domain.value_objects import (
     MAX_SCHEDULES_PER_PRESCRIPTION,
     DoseSource,
     DoseStatus,
+    PillColor,
     Weekday,
 )
 
@@ -55,6 +56,10 @@ class NextDoseItemResponse(BaseModel):
     medication: str
     pills: int
     strength: str | None
+    nickname: str | None
+    purpose: str | None
+    color: PillColor | None
+    display_name: str
 
 
 class NextDoseSlotResponse(BaseModel):
@@ -73,6 +78,10 @@ class NextDoseSlotResponse(BaseModel):
                     medication=item.medication,
                     pills=item.pills,
                     strength=item.strength,
+                    nickname=item.nickname,
+                    purpose=item.purpose,
+                    color=item.color,
+                    display_name=item.display_name,
                 )
                 for item in slot.items
             ],
@@ -107,14 +116,24 @@ class CreatePrescriptionRequest(BaseModel):
         default=None, description="Por defecto, hoy en la zona horaria del paciente"
     )
     end_date: date | None = None
+    nickname: str | None = Field(
+        default=None, description='Cómo la llama la persona, ej. "La pastilla de la presión" (máx. 40)'
+    )
+    purpose: str | None = Field(
+        default=None, description='Para qué sirve, en palabras sencillas, ej. "Para la presión" (máx. 80)'
+    )
+    color: PillColor | None = Field(
+        default=None, description="Color con el que la app identifica el medicamento"
+    )
     schedules: list[ScheduleRequest] = Field(
         min_length=1, max_length=MAX_SCHEDULES_PER_PRESCRIPTION
     )
 
 
 class UpdatePrescriptionRequest(BaseModel):
-    """`timezone` y `start_date` no se pueden editar. Un `null` explícito en
-    `strength` o `end_date` los borra; omitirlos los deja como están."""
+    """`timezone` y `start_date` no se pueden editar. Un null explícito en
+    strength, end_date, nickname, purpose o color los borra; omitirlos los deja
+    como están."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -122,6 +141,9 @@ class UpdatePrescriptionRequest(BaseModel):
     pills: int | None = None
     strength: str | None = None
     end_date: date | None = None
+    nickname: str | None = None
+    purpose: str | None = None
+    color: PillColor | None = None
 
 
 class ScheduleResponse(BaseModel):
@@ -140,6 +162,12 @@ class PrescriptionResponse(BaseModel):
     start_date: date
     end_date: date | None
     active: bool
+    nickname: str | None
+    purpose: str | None
+    color: PillColor | None
+    display_name: str = Field(
+        description="Nombre para mostrar en grande: el alias si existe y, si no, el del medicamento"
+    )
     schedules: list[ScheduleResponse]
 
     @classmethod
@@ -154,6 +182,10 @@ class PrescriptionResponse(BaseModel):
             start_date=prescription.start_date,
             end_date=prescription.end_date,
             active=prescription.active,
+            nickname=prescription.presentation.nickname,
+            purpose=prescription.presentation.purpose,
+            color=prescription.presentation.color,
+            display_name=prescription.display_name,
             schedules=[
                 ScheduleResponse(id=s.id, dose_time=s.dose_time, days=sorted(s.days))
                 for s in prescription.schedules
