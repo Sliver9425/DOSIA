@@ -8,6 +8,7 @@ from app.contexts.dispenser_iot.interfaces.router import (
     dispensers_router,
     patient_dispensers_router,
 )
+from app.contexts.notifications.interfaces.router import router as notifications_router
 from app.contexts.photos.interfaces.router import (
     patient_photos_router,
     photos_router,
@@ -40,3 +41,4 @@ api_router.include_router(patient_photos_router)
 api_router.include_router(photos_router)
 api_router.include_router(prescription_photos_router)
 api_router.include_router(prescription_reader_router)
+api_router.include_router(notifications_router)

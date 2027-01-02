@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     ollama_vision_timeout_seconds: float = 120.0
     prescription_reader_per_hour: int = 10
 
+    push_enabled: bool = True
+    expo_access_token: str = ""  # solo si el proyecto de Expo tiene "Enhanced Push Security"
+    push_timeout_seconds: float = 10.0
+    push_max_tokens_per_user: int = 10
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",

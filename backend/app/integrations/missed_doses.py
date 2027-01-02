@@ -11,6 +11,7 @@ from app.contexts.prescription.infrastructure.repositories import (
 )
 from app.core.clock import Clock, SystemClock
 from app.core.database import SqlAlchemyUnitOfWork, get_session_factory
+from app.integrations.missed_dose_push import notify_caregivers_of_missed_doses
 
 
 class AlertingMissedDoseNotifier:
@@ -19,6 +20,7 @@ class AlertingMissedDoseNotifier:
     def __init__(self, alerts: AlertRepository, clock: Clock) -> None:
         self._alerts = alerts
         self._clock = clock
+        self.created: list[Alert] = []  # para avisar por push DESPUÉS de confirmar la transacción
 
     async def dose_missed(
         self,
@@ -39,17 +41,21 @@ class AlertingMissedDoseNotifier:
             now=self._clock.now(),
         )
         await self._alerts.add(alert)
+        self.created.append(alert)
 
 
 async def check_missed_doses() -> None:
     """Tarea periódica: una sesión por ejecución, con registro y alerta en la misma transacción."""
     clock = SystemClock()
     async with get_session_factory()() as session:
+        notifier = AlertingMissedDoseNotifier(SqlAlchemyAlertRepository(session), clock)
         use_case = MarkMissedDosesUseCase(
             SqlAlchemyPrescriptionRepository(session),
             SqlAlchemyDoseLogRepository(session),
-            AlertingMissedDoseNotifier(SqlAlchemyAlertRepository(session), clock),
+            notifier,
             SqlAlchemyUnitOfWork(session),
             clock,
         )
         await use_case.execute()
+    # La transacción ya está confirmada: el push es de mejor esfuerzo
+    await notify_caregivers_of_missed_doses(notifier.created)
