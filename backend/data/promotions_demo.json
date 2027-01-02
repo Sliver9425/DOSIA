@@ -1,0 +1,57 @@
+{
+  "_comment": "DATOS FICTICIOS DE DEMOSTRACIÓN. Ninguna farmacia ni oferta es real. Los títulos no nombran medicamentos: el cruce se hace por palabras clave.",
+  "promotions": [
+    {
+      "id": "demo-sol-001",
+      "pharmacy_name": "Farmacia Demo Sol",
+      "title": "15% de descuento al surtir tu receta",
+      "description": "Presenta tu receta en cualquier sucursal Demo Sol y recibe el descuento en tu compra.",
+      "keywords": ["losartan", "enalapril", "amlodipino", "captopril"],
+      "discount_percent": 15,
+      "valid_until": "2027-12-31"
+    },
+    {
+      "id": "demo-sol-002",
+      "pharmacy_name": "Farmacia Demo Sol",
+      "title": "Entrega a domicilio sin costo",
+      "description": "Recibe tu medicamento en casa sin pagar el envío en compras sobre el mínimo de la sucursal.",
+      "keywords": ["metformina", "glibenclamida", "insulina"],
+      "valid_until": "2027-12-31"
+    },
+    {
+      "id": "demo-luna-001",
+      "pharmacy_name": "Botica Demo Luna",
+      "title": "10% de descuento para adultos mayores",
+      "description": "Descuento en toda tu compra de medicamentos con receta, presentando tu cédula.",
+      "keywords": ["atorvastatina", "simvastatina", "rosuvastatina"],
+      "discount_percent": 10,
+      "valid_until": "2027-12-31"
+    },
+    {
+      "id": "demo-luna-002",
+      "pharmacy_name": "Botica Demo Luna",
+      "title": "Te avisamos cuando tu medicamento se esté acabando",
+      "description": "Dejamos tu receta lista para que pases a recogerla sin esperas.",
+      "keywords": ["omeprazol", "pantoprazol", "levotiroxina"],
+      "valid_until": "2027-12-31"
+    },
+    {
+      "id": "demo-andina-001",
+      "pharmacy_name": "Farmacia Demo Andina",
+      "title": "20% en tu primera compra",
+      "description": "Descuento de bienvenida en tu primera compra con receta en Demo Andina.",
+      "keywords": ["losartan", "metformina", "atorvastatina", "omeprazol", "levotiroxina", "amlodipino"],
+      "discount_percent": 20,
+      "valid_until": "2027-12-31"
+    },
+    {
+      "id": "demo-andina-002",
+      "pharmacy_name": "Farmacia Demo Andina",
+      "title": "Plan mensual con precio fijo",
+      "description": "Apartamos tu medicamento cada mes a un precio acordado de antemano.",
+      "keywords": ["enalapril", "captopril", "furosemida"],
+      "discount_percent": 12,
+      "valid_until": "2027-12-31"
+    }
+  ]
+}

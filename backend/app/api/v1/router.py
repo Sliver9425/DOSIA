@@ -23,6 +23,7 @@ from app.contexts.prescription.interfaces.router import router as prescription_r
 from app.contexts.prescription_reader.interfaces.router import (
     router as prescription_reader_router,
 )
+from app.contexts.promotions.interfaces.router import router as promotions_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(me.router)
@@ -42,3 +43,4 @@ api_router.include_router(photos_router)
 api_router.include_router(prescription_photos_router)
 api_router.include_router(prescription_reader_router)
 api_router.include_router(notifications_router)
+api_router.include_router(promotions_router)

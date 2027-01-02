@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     push_timeout_seconds: float = 10.0
     push_max_tokens_per_user: int = 10
 
+    promotions_enabled: bool = False  # solo demostración: no activar con pacientes reales
+    promotions_file: str = "data/promotions_demo.json"
+    promotions_max_results: int = 5
+
     cors_origins: list[str] = [
         "http://localhost:5173",  # gemelo digital (Vite)
         "http://127.0.0.1:5173",
