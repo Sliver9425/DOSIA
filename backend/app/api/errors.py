@@ -7,6 +7,7 @@ from app.contexts.alerts.domain import exceptions as alerts_errors
 from app.contexts.assistant.domain import exceptions as assistant_errors
 from app.contexts.caregiving.domain import exceptions as caregiving_errors
 from app.contexts.dispenser_iot.domain import exceptions as dispenser_errors
+from app.contexts.notifications.domain import exceptions as notifications_errors
 from app.contexts.photos.domain import exceptions as photos_errors
 from app.contexts.prescription.domain import exceptions as prescription_errors
 from app.contexts.prescription_reader.domain import exceptions as reader_errors
@@ -60,6 +61,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     reader_errors.UnreadablePhotoError: 422,
     reader_errors.DraftUnavailableError: 503,
     reader_errors.DraftQuotaExceededError: 429,
+    notifications_errors.InvalidPushTokenError: 422,
 }
 
 
